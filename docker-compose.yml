@@ -1,0 +1,13 @@
+services:
+  munawaba:
+    build: .
+    ports: ["8765:8765"]
+    volumes: ["munawaba-data:/data"]
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["sh", "-c", "while true; do munawaba worker --db /data/munawaba.db; sleep 30; done"]
+    volumes: ["munawaba-data:/data"]
+    restart: unless-stopped
+volumes:
+  munawaba-data:

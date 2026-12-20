@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+title: "Munawaba: fair operations platform for ampere-subscription microgrids"
+message: "If you use Munawaba or the MUNAWABA dispatch algorithm, please cite it."
+authors:
+  - family-names: "AL-MAHMODI"
+    given-names: "Sharif Ahmed Mohammed Musaed"
+version: 0.1.0
+license: MIT
+keywords: [microgrid, fairness, dispatch, energy-access, MUNAWABA]

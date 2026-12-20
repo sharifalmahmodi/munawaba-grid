@@ -1,0 +1,69 @@
+# Munawaba مناوبة — fair operations for ampere-subscription microgrids
+
+**Millions of households in Yemen, Lebanon, Iraq and Gaza buy electricity by
+the ampere from a neighborhood generator. When fuel runs short, someone
+decides who sits in darkness. Munawaba makes that decision fair, auditable
+and cheaper: critical loads first, contracted amperes respected, and a
+fairness-debt ledger that remembers who was cut — من قُطع أمس يتقدم اليوم.**
+
+Measured on real NASA POWER 2024 sun for six Arab cities (Sanaa, Aden, Taiz,
+Beirut, Baghdad, Gaza), identical assets and fuel: **MUNAWABA dispatch cuts
+unmet energy 1.8% and critical unmet 8.0% vs HOMER-style load-following,
+and lifts worst-feeder service from 63.5% to 69.4%** — and vs rich-first
+allocation, worst feeder +10.8 points at *identical* fuel. Fairness costs
+no diesel. Load is modeled and disclosed; critical unmet remains large
+under a tight fuel ration — Munawaba rations darkness fairly, it does not
+abolish it. No pilot, users or revenue are claimed yet.
+
+![Neighborhood year](docs/screenshots/01-neighborhood-year.png)
+![Six cities](docs/screenshots/02-six-cities.png)
+![Arabic operator sheet](docs/screenshots/03-arabic-sheet.png)
+
+## The system (very giant, zero dependencies)
+Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
+layer + fairness-debt rotation + fuel-ration pacing) · prepaid billing with
+hash-chained ledger and lifeline protection · SQLite store with operator
+auth/roles · job worker (plan/billing) with alerts · REST API · Arabic RTL
+operations console · Python SDK · CLI · Docker/compose · backup/rollback.
+Self-host on a $5 VPS or a laptop in the neighborhood; works offline-first
+by design (single-file database, no external services).
+
+## Quick start
+```bash
+pip install .
+munawaba init --db munawaba.db --password 'choose-a-password'   # token shown once
+python scripts/fetch_data.py data                               # NASA POWER, free
+munawaba seed --db munawaba.db --city sanaa --data data/sanaa-2024.json
+munawaba simulate --data data/sanaa-2024.json --sheet           # Arabic operator sheet
+munawaba bill --amps 5 --kwh 150
+munawaba serve --db munawaba.db --port 8765                     # API + Arabic console
+docker compose up                                               # API + worker
+```
+
+## Algorithms
+- **MUNAWABA** (original, Sharif AL-MAHMODI): MPC candidate rollout in
+  litre-equivalents with fuel-pacing, then entitlement water-filling
+  corrected by a decaying fairness-debt ledger. Ablations: no-debt,
+  no-MPC and no-lookahead are each measurably worse; an efficient-block
+  diesel design was implemented, lost to load-following, and replaced —
+  documented, not hidden. See [docs/algorithms.md](docs/algorithms.md).
+- **Adapted forecast** (Bates–Granger combination): persistence + 7-day
+  profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
+  clear-sky-index Holt variant rejected with data.
+- Baselines: HOMER load-following and cycle-charging, reimplemented on
+  identical assets/fuel. Full tables: [docs/benchmarks.md](docs/benchmarks.md).
+
+## Who pays
+Generator and solar-microgrid operators (fuel is their largest cost,
+fairness disputes their largest headache), municipalities and energy-access
+NGOs. Open core MIT; hosting/support is the livelihood path. Prior art and
+market: [docs/prior-art-and-market.md](docs/prior-art-and-market.md).
+
+## Docs
+[Architecture](docs/architecture.md) · [Algorithms](docs/algorithms.md) ·
+[Benchmarks](docs/benchmarks.md) · [CLI/API](docs/cli-reference.md) ·
+[Operations & safety](docs/operations-and-safety.md) · [FAQ](docs/faq.md) ·
+[Scorecard & harsh judge](docs/scorecard-and-harsh-judge.md) · ADRs in docs/adr/
+
+MIT license. Built with AI assistance; algorithms, benchmarks and limits
+are documented so the author can defend every number. Cite via CITATION.cff.

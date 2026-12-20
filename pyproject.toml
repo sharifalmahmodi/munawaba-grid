@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "munawaba-grid"
+version = "0.1.0"
+description = "Fair operations platform for neighborhood generator and ampere-subscription microgrids: MUNAWABA dispatch (MPC energy layer + fairness-debt rotation), solar forecast, prepaid billing ledger, Arabic ops console, API, worker and SDK. Self-hosted, zero dependencies."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Sharif Ahmed Mohammed Musaed AL-MAHMODI" }]
+keywords = ["microgrid", "energy-access", "diesel-generator", "solar", "fairness",
+            "load-shedding", "yemen", "lebanon", "iraq", "ampere-subscription",
+            "dispatch-optimization", "humanitarian"]
+
+[project.scripts]
+munawaba = "munawaba.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
