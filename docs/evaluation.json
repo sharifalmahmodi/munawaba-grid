@@ -1,0 +1,1235 @@
+{
+ "cities": {
+  "sanaa": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34577.4,
+    "diesel_starts": 544,
+    "cost_usd": 40409.69,
+    "demand_kwh": 313221.8,
+    "served_kwh": 256668.5,
+    "unmet_kwh": 56553.3,
+    "critical_unmet_kwh": 5852.15,
+    "worst_group_service": 0.7908,
+    "jain_fairness": 0.9994,
+    "battery_throughput_kwh": 124774.3,
+    "co2_kg": 92667.4,
+    "service_by_group": {
+     "feeder-a": 0.858,
+     "feeder-b": 0.8292,
+     "feeder-c": 0.8278,
+     "feeder-d": 0.8132,
+     "feeder-e": 0.8139,
+     "feeder-f": 0.7908
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34547.2,
+    "diesel_starts": 216,
+    "cost_usd": 40377.98,
+    "demand_kwh": 313221.8,
+    "served_kwh": 253981.8,
+    "unmet_kwh": 59240.0,
+    "critical_unmet_kwh": 6907.63,
+    "worst_group_service": 0.7341,
+    "jain_fairness": 0.9974,
+    "battery_throughput_kwh": 68279.0,
+    "co2_kg": 92586.5,
+    "service_by_group": {
+     "feeder-a": 0.8601,
+     "feeder-b": 0.8449,
+     "feeder-c": 0.8452,
+     "feeder-d": 0.816,
+     "feeder-e": 0.7988,
+     "feeder-f": 0.7341
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34673.6,
+    "diesel_starts": 1215,
+    "cost_usd": 40510.7,
+    "demand_kwh": 313221.8,
+    "served_kwh": 243379.7,
+    "unmet_kwh": 69842.1,
+    "critical_unmet_kwh": 9224.71,
+    "worst_group_service": 0.7377,
+    "jain_fairness": 0.9991,
+    "battery_throughput_kwh": 118264.3,
+    "co2_kg": 92925.2,
+    "service_by_group": {
+     "feeder-a": 0.8126,
+     "feeder-b": 0.7924,
+     "feeder-c": 0.7937,
+     "feeder-d": 0.766,
+     "feeder-e": 0.7743,
+     "feeder-f": 0.7377
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34577.4,
+    "diesel_starts": 544,
+    "cost_usd": 40409.69,
+    "demand_kwh": 313221.8,
+    "served_kwh": 256668.5,
+    "unmet_kwh": 56553.3,
+    "critical_unmet_kwh": 5852.15,
+    "worst_group_service": 0.684,
+    "jain_fairness": 0.9936,
+    "battery_throughput_kwh": 124774.3,
+    "co2_kg": 92667.4,
+    "service_by_group": {
+     "feeder-a": 0.7784,
+     "feeder-b": 0.684,
+     "feeder-c": 0.8334,
+     "feeder-d": 0.7642,
+     "feeder-e": 0.8809,
+     "feeder-f": 0.8427
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34577.4,
+    "diesel_starts": 544,
+    "cost_usd": 40409.69,
+    "demand_kwh": 313221.8,
+    "served_kwh": 256668.5,
+    "unmet_kwh": 56553.3,
+    "critical_unmet_kwh": 5852.15,
+    "worst_group_service": 0.7524,
+    "jain_fairness": 0.9979,
+    "battery_throughput_kwh": 124774.3,
+    "co2_kg": 92667.4,
+    "service_by_group": {
+     "feeder-a": 0.8707,
+     "feeder-b": 0.8481,
+     "feeder-c": 0.8468,
+     "feeder-d": 0.8118,
+     "feeder-e": 0.8135,
+     "feeder-f": 0.7524
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34577.4,
+    "diesel_starts": 544,
+    "cost_usd": 40409.69,
+    "demand_kwh": 313221.8,
+    "served_kwh": 256668.5,
+    "unmet_kwh": 56553.3,
+    "critical_unmet_kwh": 5852.15,
+    "worst_group_service": 0.7524,
+    "jain_fairness": 0.9979,
+    "battery_throughput_kwh": 124774.3,
+    "co2_kg": 92667.4,
+    "service_by_group": {
+     "feeder-a": 0.8707,
+     "feeder-b": 0.8481,
+     "feeder-c": 0.8468,
+     "feeder-d": 0.8118,
+     "feeder-e": 0.8135,
+     "feeder-f": 0.7524
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34547.2,
+    "diesel_starts": 216,
+    "cost_usd": 40377.98,
+    "demand_kwh": 313221.8,
+    "served_kwh": 253981.8,
+    "unmet_kwh": 59240.0,
+    "critical_unmet_kwh": 6907.63,
+    "worst_group_service": 0.7765,
+    "jain_fairness": 0.9991,
+    "battery_throughput_kwh": 68279.0,
+    "co2_kg": 92586.5,
+    "service_by_group": {
+     "feeder-a": 0.8518,
+     "feeder-b": 0.8327,
+     "feeder-c": 0.8221,
+     "feeder-d": 0.804,
+     "feeder-e": 0.8026,
+     "feeder-f": 0.7765
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34637.8,
+    "diesel_starts": 336,
+    "cost_usd": 40473.11,
+    "demand_kwh": 313221.8,
+    "served_kwh": 250029.4,
+    "unmet_kwh": 63192.5,
+    "critical_unmet_kwh": 6463.61,
+    "worst_group_service": 0.769,
+    "jain_fairness": 0.9992,
+    "battery_throughput_kwh": 110929.3,
+    "co2_kg": 92829.3,
+    "service_by_group": {
+     "feeder-a": 0.8416,
+     "feeder-b": 0.8072,
+     "feeder-c": 0.8057,
+     "feeder-d": 0.7905,
+     "feeder-e": 0.7925,
+     "feeder-f": 0.769
+    }
+   }
+  },
+  "aden": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34548.6,
+    "diesel_starts": 432,
+    "cost_usd": 41448.27,
+    "demand_kwh": 397288.6,
+    "served_kwh": 263966.5,
+    "unmet_kwh": 133322.1,
+    "critical_unmet_kwh": 10602.69,
+    "worst_group_service": 0.6278,
+    "jain_fairness": 0.9982,
+    "battery_throughput_kwh": 107890.0,
+    "co2_kg": 92590.2,
+    "service_by_group": {
+     "feeder-a": 0.7205,
+     "feeder-b": 0.6722,
+     "feeder-c": 0.6747,
+     "feeder-d": 0.6523,
+     "feeder-e": 0.6601,
+     "feeder-f": 0.6278
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34497.9,
+    "diesel_starts": 169,
+    "cost_usd": 41395.02,
+    "demand_kwh": 397288.6,
+    "served_kwh": 262903.7,
+    "unmet_kwh": 134385.0,
+    "critical_unmet_kwh": 11007.27,
+    "worst_group_service": 0.5693,
+    "jain_fairness": 0.9929,
+    "battery_throughput_kwh": 62513.4,
+    "co2_kg": 92454.3,
+    "service_by_group": {
+     "feeder-a": 0.7469,
+     "feeder-b": 0.7062,
+     "feeder-c": 0.7014,
+     "feeder-d": 0.6482,
+     "feeder-e": 0.6499,
+     "feeder-f": 0.5693
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34624.8,
+    "diesel_starts": 825,
+    "cost_usd": 41528.28,
+    "demand_kwh": 397288.6,
+    "served_kwh": 256065.0,
+    "unmet_kwh": 141223.6,
+    "critical_unmet_kwh": 12444.09,
+    "worst_group_service": 0.5784,
+    "jain_fairness": 0.9953,
+    "battery_throughput_kwh": 103050.7,
+    "co2_kg": 92794.5,
+    "service_by_group": {
+     "feeder-a": 0.7198,
+     "feeder-b": 0.6745,
+     "feeder-c": 0.6707,
+     "feeder-d": 0.6215,
+     "feeder-e": 0.6391,
+     "feeder-f": 0.5784
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34548.6,
+    "diesel_starts": 432,
+    "cost_usd": 41448.27,
+    "demand_kwh": 397288.6,
+    "served_kwh": 263966.5,
+    "unmet_kwh": 133322.1,
+    "critical_unmet_kwh": 10602.69,
+    "worst_group_service": 0.5141,
+    "jain_fairness": 0.9825,
+    "battery_throughput_kwh": 107890.0,
+    "co2_kg": 92590.2,
+    "service_by_group": {
+     "feeder-a": 0.6144,
+     "feeder-b": 0.5141,
+     "feeder-c": 0.6598,
+     "feeder-d": 0.5684,
+     "feeder-e": 0.7811,
+     "feeder-f": 0.6784
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34548.6,
+    "diesel_starts": 432,
+    "cost_usd": 41448.27,
+    "demand_kwh": 397288.6,
+    "served_kwh": 263966.5,
+    "unmet_kwh": 133322.1,
+    "critical_unmet_kwh": 10602.69,
+    "worst_group_service": 0.5833,
+    "jain_fairness": 0.9941,
+    "battery_throughput_kwh": 107890.0,
+    "co2_kg": 92590.2,
+    "service_by_group": {
+     "feeder-a": 0.7477,
+     "feeder-b": 0.7018,
+     "feeder-c": 0.6973,
+     "feeder-d": 0.6434,
+     "feeder-e": 0.6571,
+     "feeder-f": 0.5833
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34548.6,
+    "diesel_starts": 432,
+    "cost_usd": 41448.27,
+    "demand_kwh": 397288.6,
+    "served_kwh": 263966.5,
+    "unmet_kwh": 133322.1,
+    "critical_unmet_kwh": 10602.69,
+    "worst_group_service": 0.5833,
+    "jain_fairness": 0.9941,
+    "battery_throughput_kwh": 107890.0,
+    "co2_kg": 92590.2,
+    "service_by_group": {
+     "feeder-a": 0.7477,
+     "feeder-b": 0.7018,
+     "feeder-c": 0.6973,
+     "feeder-d": 0.6434,
+     "feeder-e": 0.6571,
+     "feeder-f": 0.5833
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34497.9,
+    "diesel_starts": 169,
+    "cost_usd": 41395.02,
+    "demand_kwh": 397288.6,
+    "served_kwh": 262903.7,
+    "unmet_kwh": 134385.0,
+    "critical_unmet_kwh": 11007.27,
+    "worst_group_service": 0.6218,
+    "jain_fairness": 0.9979,
+    "battery_throughput_kwh": 62513.4,
+    "co2_kg": 92454.3,
+    "service_by_group": {
+     "feeder-a": 0.7213,
+     "feeder-b": 0.6759,
+     "feeder-c": 0.6729,
+     "feeder-d": 0.6493,
+     "feeder-e": 0.6558,
+     "feeder-f": 0.6218
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34596.0,
+    "diesel_starts": 230,
+    "cost_usd": 41498.04,
+    "demand_kwh": 397288.6,
+    "served_kwh": 257145.1,
+    "unmet_kwh": 140143.5,
+    "critical_unmet_kwh": 11253.12,
+    "worst_group_service": 0.6117,
+    "jain_fairness": 0.9982,
+    "battery_throughput_kwh": 91169.6,
+    "co2_kg": 92717.3,
+    "service_by_group": {
+     "feeder-a": 0.7039,
+     "feeder-b": 0.6531,
+     "feeder-c": 0.6569,
+     "feeder-d": 0.6347,
+     "feeder-e": 0.6434,
+     "feeder-f": 0.6117
+    }
+   }
+  },
+  "taiz": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34591.2,
+    "diesel_starts": 437,
+    "cost_usd": 41114.62,
+    "demand_kwh": 367493.0,
+    "served_kwh": 260634.1,
+    "unmet_kwh": 106858.8,
+    "critical_unmet_kwh": 9416.09,
+    "worst_group_service": 0.6758,
+    "jain_fairness": 0.9988,
+    "battery_throughput_kwh": 111506.3,
+    "co2_kg": 92704.4,
+    "service_by_group": {
+     "feeder-a": 0.7581,
+     "feeder-b": 0.7172,
+     "feeder-c": 0.7188,
+     "feeder-d": 0.6998,
+     "feeder-e": 0.7045,
+     "feeder-f": 0.6758
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34549.8,
+    "diesel_starts": 175,
+    "cost_usd": 41071.15,
+    "demand_kwh": 367493.0,
+    "served_kwh": 258986.3,
+    "unmet_kwh": 108506.6,
+    "critical_unmet_kwh": 10063.17,
+    "worst_group_service": 0.6189,
+    "jain_fairness": 0.9949,
+    "battery_throughput_kwh": 65678.6,
+    "co2_kg": 92593.5,
+    "service_by_group": {
+     "feeder-a": 0.779,
+     "feeder-b": 0.7424,
+     "feeder-c": 0.741,
+     "feeder-d": 0.6954,
+     "feeder-e": 0.6944,
+     "feeder-f": 0.6189
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34685.8,
+    "diesel_starts": 868,
+    "cost_usd": 41213.95,
+    "demand_kwh": 367493.0,
+    "served_kwh": 250877.2,
+    "unmet_kwh": 116615.8,
+    "critical_unmet_kwh": 11627.59,
+    "worst_group_service": 0.6242,
+    "jain_fairness": 0.9967,
+    "battery_throughput_kwh": 105131.7,
+    "co2_kg": 92957.9,
+    "service_by_group": {
+     "feeder-a": 0.7488,
+     "feeder-b": 0.708,
+     "feeder-c": 0.7052,
+     "feeder-d": 0.6614,
+     "feeder-e": 0.6784,
+     "feeder-f": 0.6242
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34591.2,
+    "diesel_starts": 437,
+    "cost_usd": 41114.62,
+    "demand_kwh": 367493.0,
+    "served_kwh": 260634.1,
+    "unmet_kwh": 106858.8,
+    "critical_unmet_kwh": 9416.09,
+    "worst_group_service": 0.5737,
+    "jain_fairness": 0.988,
+    "battery_throughput_kwh": 111506.3,
+    "co2_kg": 92704.4,
+    "service_by_group": {
+     "feeder-a": 0.6677,
+     "feeder-b": 0.5737,
+     "feeder-c": 0.699,
+     "feeder-d": 0.627,
+     "feeder-e": 0.8143,
+     "feeder-f": 0.7197
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34591.2,
+    "diesel_starts": 437,
+    "cost_usd": 41114.62,
+    "demand_kwh": 367493.0,
+    "served_kwh": 260634.1,
+    "unmet_kwh": 106858.8,
+    "critical_unmet_kwh": 9416.09,
+    "worst_group_service": 0.6361,
+    "jain_fairness": 0.9959,
+    "battery_throughput_kwh": 111506.3,
+    "co2_kg": 92704.4,
+    "service_by_group": {
+     "feeder-a": 0.7828,
+     "feeder-b": 0.7396,
+     "feeder-c": 0.738,
+     "feeder-d": 0.69,
+     "feeder-e": 0.7039,
+     "feeder-f": 0.6361
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34591.2,
+    "diesel_starts": 437,
+    "cost_usd": 41114.62,
+    "demand_kwh": 367493.0,
+    "served_kwh": 260634.1,
+    "unmet_kwh": 106858.8,
+    "critical_unmet_kwh": 9416.09,
+    "worst_group_service": 0.6361,
+    "jain_fairness": 0.9959,
+    "battery_throughput_kwh": 111506.3,
+    "co2_kg": 92704.4,
+    "service_by_group": {
+     "feeder-a": 0.7828,
+     "feeder-b": 0.7396,
+     "feeder-c": 0.738,
+     "feeder-d": 0.69,
+     "feeder-e": 0.7039,
+     "feeder-f": 0.6361
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34549.8,
+    "diesel_starts": 175,
+    "cost_usd": 41071.15,
+    "demand_kwh": 367493.0,
+    "served_kwh": 258986.3,
+    "unmet_kwh": 108506.6,
+    "critical_unmet_kwh": 10063.17,
+    "worst_group_service": 0.6677,
+    "jain_fairness": 0.9985,
+    "battery_throughput_kwh": 65678.6,
+    "co2_kg": 92593.5,
+    "service_by_group": {
+     "feeder-a": 0.7573,
+     "feeder-b": 0.7212,
+     "feeder-c": 0.7152,
+     "feeder-d": 0.695,
+     "feeder-e": 0.6976,
+     "feeder-f": 0.6677
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34661.4,
+    "diesel_starts": 268,
+    "cost_usd": 41188.33,
+    "demand_kwh": 367493.0,
+    "served_kwh": 254555.0,
+    "unmet_kwh": 112938.0,
+    "critical_unmet_kwh": 10327.86,
+    "worst_group_service": 0.6616,
+    "jain_fairness": 0.9988,
+    "battery_throughput_kwh": 99732.3,
+    "co2_kg": 92892.6,
+    "service_by_group": {
+     "feeder-a": 0.7412,
+     "feeder-b": 0.698,
+     "feeder-c": 0.701,
+     "feeder-d": 0.6823,
+     "feeder-e": 0.6888,
+     "feeder-f": 0.6616
+    }
+   }
+  },
+  "beirut": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34691.4,
+    "diesel_starts": 541,
+    "cost_usd": 40555.56,
+    "demand_kwh": 315700.9,
+    "served_kwh": 247804.1,
+    "unmet_kwh": 67896.8,
+    "critical_unmet_kwh": 7129.59,
+    "worst_group_service": 0.7555,
+    "jain_fairness": 0.9993,
+    "battery_throughput_kwh": 125856.2,
+    "co2_kg": 92973.0,
+    "service_by_group": {
+     "feeder-a": 0.824,
+     "feeder-b": 0.7919,
+     "feeder-c": 0.794,
+     "feeder-d": 0.7766,
+     "feeder-e": 0.781,
+     "feeder-f": 0.7555
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34652.3,
+    "diesel_starts": 202,
+    "cost_usd": 40514.46,
+    "demand_kwh": 315700.9,
+    "served_kwh": 245683.1,
+    "unmet_kwh": 70017.8,
+    "critical_unmet_kwh": 8029.59,
+    "worst_group_service": 0.7014,
+    "jain_fairness": 0.9971,
+    "battery_throughput_kwh": 68082.4,
+    "co2_kg": 92868.0,
+    "service_by_group": {
+     "feeder-a": 0.832,
+     "feeder-b": 0.8097,
+     "feeder-c": 0.8116,
+     "feeder-d": 0.7776,
+     "feeder-e": 0.7685,
+     "feeder-f": 0.7014
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34783.4,
+    "diesel_starts": 1164,
+    "cost_usd": 40652.16,
+    "demand_kwh": 315700.9,
+    "served_kwh": 235108.9,
+    "unmet_kwh": 80592.0,
+    "critical_unmet_kwh": 10293.33,
+    "worst_group_service": 0.7042,
+    "jain_fairness": 0.9988,
+    "battery_throughput_kwh": 116479.7,
+    "co2_kg": 93219.5,
+    "service_by_group": {
+     "feeder-a": 0.7857,
+     "feeder-b": 0.758,
+     "feeder-c": 0.7607,
+     "feeder-d": 0.7284,
+     "feeder-e": 0.7442,
+     "feeder-f": 0.7042
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34691.4,
+    "diesel_starts": 541,
+    "cost_usd": 40555.56,
+    "demand_kwh": 315700.9,
+    "served_kwh": 247804.1,
+    "unmet_kwh": 67896.8,
+    "critical_unmet_kwh": 7129.59,
+    "worst_group_service": 0.6646,
+    "jain_fairness": 0.9938,
+    "battery_throughput_kwh": 125856.2,
+    "co2_kg": 92973.0,
+    "service_by_group": {
+     "feeder-a": 0.7525,
+     "feeder-b": 0.6646,
+     "feeder-c": 0.7894,
+     "feeder-d": 0.722,
+     "feeder-e": 0.8531,
+     "feeder-f": 0.8017
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34691.4,
+    "diesel_starts": 541,
+    "cost_usd": 40555.56,
+    "demand_kwh": 315700.9,
+    "served_kwh": 247804.1,
+    "unmet_kwh": 67896.8,
+    "critical_unmet_kwh": 7129.59,
+    "worst_group_service": 0.7217,
+    "jain_fairness": 0.9978,
+    "battery_throughput_kwh": 125856.2,
+    "co2_kg": 92973.0,
+    "service_by_group": {
+     "feeder-a": 0.8392,
+     "feeder-b": 0.8089,
+     "feeder-c": 0.8098,
+     "feeder-d": 0.7709,
+     "feeder-e": 0.7818,
+     "feeder-f": 0.7217
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34691.4,
+    "diesel_starts": 541,
+    "cost_usd": 40555.56,
+    "demand_kwh": 315700.9,
+    "served_kwh": 247804.1,
+    "unmet_kwh": 67896.8,
+    "critical_unmet_kwh": 7129.59,
+    "worst_group_service": 0.7217,
+    "jain_fairness": 0.9978,
+    "battery_throughput_kwh": 125856.2,
+    "co2_kg": 92973.0,
+    "service_by_group": {
+     "feeder-a": 0.8392,
+     "feeder-b": 0.8089,
+     "feeder-c": 0.8098,
+     "feeder-d": 0.7709,
+     "feeder-e": 0.7818,
+     "feeder-f": 0.7217
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34652.3,
+    "diesel_starts": 202,
+    "cost_usd": 40514.46,
+    "demand_kwh": 315700.9,
+    "served_kwh": 245683.1,
+    "unmet_kwh": 70017.8,
+    "critical_unmet_kwh": 8029.59,
+    "worst_group_service": 0.7429,
+    "jain_fairness": 0.999,
+    "battery_throughput_kwh": 68082.4,
+    "co2_kg": 92868.0,
+    "service_by_group": {
+     "feeder-a": 0.8205,
+     "feeder-b": 0.7975,
+     "feeder-c": 0.7898,
+     "feeder-d": 0.77,
+     "feeder-e": 0.7711,
+     "feeder-f": 0.7429
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34685.8,
+    "diesel_starts": 302,
+    "cost_usd": 40549.68,
+    "demand_kwh": 315700.9,
+    "served_kwh": 240560.2,
+    "unmet_kwh": 75140.7,
+    "critical_unmet_kwh": 7497.99,
+    "worst_group_service": 0.7312,
+    "jain_fairness": 0.9991,
+    "battery_throughput_kwh": 107174.3,
+    "co2_kg": 92957.9,
+    "service_by_group": {
+     "feeder-a": 0.8058,
+     "feeder-b": 0.7652,
+     "feeder-c": 0.771,
+     "feeder-d": 0.7511,
+     "feeder-e": 0.7592,
+     "feeder-f": 0.7312
+    }
+   }
+  },
+  "baghdad": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34718.4,
+    "diesel_starts": 398,
+    "cost_usd": 41784.59,
+    "demand_kwh": 424120.9,
+    "served_kwh": 258490.2,
+    "unmet_kwh": 165630.7,
+    "critical_unmet_kwh": 10914.56,
+    "worst_group_service": 0.5662,
+    "jain_fairness": 0.9971,
+    "battery_throughput_kwh": 100938.3,
+    "co2_kg": 93045.3,
+    "service_by_group": {
+     "feeder-a": 0.6748,
+     "feeder-b": 0.6146,
+     "feeder-c": 0.6229,
+     "feeder-d": 0.5931,
+     "feeder-e": 0.6071,
+     "feeder-f": 0.5662
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34670.4,
+    "diesel_starts": 168,
+    "cost_usd": 41734.21,
+    "demand_kwh": 424120.9,
+    "served_kwh": 257265.5,
+    "unmet_kwh": 166855.4,
+    "critical_unmet_kwh": 11486.65,
+    "worst_group_service": 0.4932,
+    "jain_fairness": 0.9879,
+    "battery_throughput_kwh": 57647.8,
+    "co2_kg": 92916.7,
+    "service_by_group": {
+     "feeder-a": 0.707,
+     "feeder-b": 0.6569,
+     "feeder-c": 0.6583,
+     "feeder-d": 0.5937,
+     "feeder-e": 0.5922,
+     "feeder-f": 0.4932
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34807.8,
+    "diesel_starts": 751,
+    "cost_usd": 41878.46,
+    "demand_kwh": 424120.9,
+    "served_kwh": 250437.2,
+    "unmet_kwh": 173683.8,
+    "critical_unmet_kwh": 12904.4,
+    "worst_group_service": 0.5091,
+    "jain_fairness": 0.9921,
+    "battery_throughput_kwh": 96686.9,
+    "co2_kg": 93284.9,
+    "service_by_group": {
+     "feeder-a": 0.6783,
+     "feeder-b": 0.6233,
+     "feeder-c": 0.6249,
+     "feeder-d": 0.5646,
+     "feeder-e": 0.5854,
+     "feeder-f": 0.5091
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34718.4,
+    "diesel_starts": 398,
+    "cost_usd": 41784.59,
+    "demand_kwh": 424120.9,
+    "served_kwh": 258490.2,
+    "unmet_kwh": 165630.7,
+    "critical_unmet_kwh": 10914.56,
+    "worst_group_service": 0.4252,
+    "jain_fairness": 0.9699,
+    "battery_throughput_kwh": 100938.3,
+    "co2_kg": 93045.3,
+    "service_by_group": {
+     "feeder-a": 0.5466,
+     "feeder-b": 0.4252,
+     "feeder-c": 0.6154,
+     "feeder-d": 0.5079,
+     "feeder-e": 0.7519,
+     "feeder-f": 0.6056
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34718.4,
+    "diesel_starts": 398,
+    "cost_usd": 41784.59,
+    "demand_kwh": 424120.9,
+    "served_kwh": 258490.2,
+    "unmet_kwh": 165630.7,
+    "critical_unmet_kwh": 10914.56,
+    "worst_group_service": 0.5112,
+    "jain_fairness": 0.9903,
+    "battery_throughput_kwh": 100938.3,
+    "co2_kg": 93045.3,
+    "service_by_group": {
+     "feeder-a": 0.7055,
+     "feeder-b": 0.649,
+     "feeder-c": 0.6526,
+     "feeder-d": 0.5871,
+     "feeder-e": 0.6018,
+     "feeder-f": 0.5112
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34718.4,
+    "diesel_starts": 398,
+    "cost_usd": 41784.59,
+    "demand_kwh": 424120.9,
+    "served_kwh": 258490.2,
+    "unmet_kwh": 165630.7,
+    "critical_unmet_kwh": 10914.56,
+    "worst_group_service": 0.5112,
+    "jain_fairness": 0.9903,
+    "battery_throughput_kwh": 100938.3,
+    "co2_kg": 93045.3,
+    "service_by_group": {
+     "feeder-a": 0.7055,
+     "feeder-b": 0.649,
+     "feeder-c": 0.6526,
+     "feeder-d": 0.5871,
+     "feeder-e": 0.6018,
+     "feeder-f": 0.5112
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34670.4,
+    "diesel_starts": 168,
+    "cost_usd": 41734.21,
+    "demand_kwh": 424120.9,
+    "served_kwh": 257265.5,
+    "unmet_kwh": 166855.4,
+    "critical_unmet_kwh": 11486.65,
+    "worst_group_service": 0.5594,
+    "jain_fairness": 0.9966,
+    "battery_throughput_kwh": 57647.8,
+    "co2_kg": 92916.7,
+    "service_by_group": {
+     "feeder-a": 0.6763,
+     "feeder-b": 0.6182,
+     "feeder-c": 0.6209,
+     "feeder-d": 0.5895,
+     "feeder-e": 0.6026,
+     "feeder-f": 0.5594
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34842.2,
+    "diesel_starts": 215,
+    "cost_usd": 41914.58,
+    "demand_kwh": 424120.9,
+    "served_kwh": 252838.1,
+    "unmet_kwh": 171282.9,
+    "critical_unmet_kwh": 11951.14,
+    "worst_group_service": 0.5553,
+    "jain_fairness": 0.9973,
+    "battery_throughput_kwh": 85046.5,
+    "co2_kg": 93377.1,
+    "service_by_group": {
+     "feeder-a": 0.6581,
+     "feeder-b": 0.5995,
+     "feeder-c": 0.609,
+     "feeder-d": 0.5798,
+     "feeder-e": 0.5946,
+     "feeder-f": 0.5553
+    }
+   }
+  },
+  "gaza": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 8784,
+    "diesel_litres": 34630.6,
+    "diesel_starts": 527,
+    "cost_usd": 40573.52,
+    "demand_kwh": 320169.0,
+    "served_kwh": 249896.1,
+    "unmet_kwh": 70272.9,
+    "critical_unmet_kwh": 7219.26,
+    "worst_group_service": 0.7506,
+    "jain_fairness": 0.9993,
+    "battery_throughput_kwh": 125220.5,
+    "co2_kg": 92810.0,
+    "service_by_group": {
+     "feeder-a": 0.8203,
+     "feeder-b": 0.7873,
+     "feeder-c": 0.7898,
+     "feeder-d": 0.7727,
+     "feeder-e": 0.7762,
+     "feeder-f": 0.7506
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 8784,
+    "diesel_litres": 34587.2,
+    "diesel_starts": 199,
+    "cost_usd": 40527.96,
+    "demand_kwh": 320169.0,
+    "served_kwh": 247490.8,
+    "unmet_kwh": 72678.3,
+    "critical_unmet_kwh": 8093.2,
+    "worst_group_service": 0.6954,
+    "jain_fairness": 0.9969,
+    "battery_throughput_kwh": 68015.1,
+    "co2_kg": 92693.7,
+    "service_by_group": {
+     "feeder-a": 0.8291,
+     "feeder-b": 0.804,
+     "feeder-c": 0.8062,
+     "feeder-d": 0.7714,
+     "feeder-e": 0.7637,
+     "feeder-f": 0.6954
+    }
+   },
+   "cycle_charging": {
+    "strategy": "cycle_charging",
+    "hours": 8784,
+    "diesel_litres": 34710.2,
+    "diesel_starts": 1164,
+    "cost_usd": 40657.1,
+    "demand_kwh": 320169.0,
+    "served_kwh": 237747.7,
+    "unmet_kwh": 82421.3,
+    "critical_unmet_kwh": 10248.86,
+    "worst_group_service": 0.701,
+    "jain_fairness": 0.9987,
+    "battery_throughput_kwh": 117350.1,
+    "co2_kg": 93023.3,
+    "service_by_group": {
+     "feeder-a": 0.786,
+     "feeder-b": 0.7563,
+     "feeder-c": 0.7587,
+     "feeder-d": 0.7255,
+     "feeder-e": 0.7418,
+     "feeder-f": 0.701
+    }
+   },
+   "greedy_rich_first": {
+    "strategy": "greedy_rich_first",
+    "hours": 8784,
+    "diesel_litres": 34630.6,
+    "diesel_starts": 527,
+    "cost_usd": 40573.52,
+    "demand_kwh": 320169.0,
+    "served_kwh": 249896.1,
+    "unmet_kwh": 70272.9,
+    "critical_unmet_kwh": 7219.26,
+    "worst_group_service": 0.6559,
+    "jain_fairness": 0.9932,
+    "battery_throughput_kwh": 125220.5,
+    "co2_kg": 92810.0,
+    "service_by_group": {
+     "feeder-a": 0.7501,
+     "feeder-b": 0.6559,
+     "feeder-c": 0.7795,
+     "feeder-d": 0.7154,
+     "feeder-e": 0.8547,
+     "feeder-f": 0.7967
+    }
+   },
+   "proportional_static": {
+    "strategy": "proportional_static",
+    "hours": 8784,
+    "diesel_litres": 34630.6,
+    "diesel_starts": 527,
+    "cost_usd": 40573.52,
+    "demand_kwh": 320169.0,
+    "served_kwh": 249896.1,
+    "unmet_kwh": 70272.9,
+    "critical_unmet_kwh": 7219.26,
+    "worst_group_service": 0.7156,
+    "jain_fairness": 0.9976,
+    "battery_throughput_kwh": 125220.5,
+    "co2_kg": 92810.0,
+    "service_by_group": {
+     "feeder-a": 0.8376,
+     "feeder-b": 0.805,
+     "feeder-c": 0.8051,
+     "feeder-d": 0.7657,
+     "feeder-e": 0.7778,
+     "feeder-f": 0.7156
+    }
+   },
+   "munawaba_no_debt": {
+    "strategy": "munawaba_no_debt",
+    "hours": 8784,
+    "diesel_litres": 34630.6,
+    "diesel_starts": 527,
+    "cost_usd": 40573.52,
+    "demand_kwh": 320169.0,
+    "served_kwh": 249896.1,
+    "unmet_kwh": 70272.9,
+    "critical_unmet_kwh": 7219.26,
+    "worst_group_service": 0.7156,
+    "jain_fairness": 0.9976,
+    "battery_throughput_kwh": 125220.5,
+    "co2_kg": 92810.0,
+    "service_by_group": {
+     "feeder-a": 0.8376,
+     "feeder-b": 0.805,
+     "feeder-c": 0.8051,
+     "feeder-d": 0.7657,
+     "feeder-e": 0.7778,
+     "feeder-f": 0.7156
+    }
+   },
+   "munawaba_no_mpc": {
+    "strategy": "munawaba_no_mpc",
+    "hours": 8784,
+    "diesel_litres": 34587.2,
+    "diesel_starts": 199,
+    "cost_usd": 40527.96,
+    "demand_kwh": 320169.0,
+    "served_kwh": 247490.8,
+    "unmet_kwh": 72678.3,
+    "critical_unmet_kwh": 8093.2,
+    "worst_group_service": 0.7377,
+    "jain_fairness": 0.999,
+    "battery_throughput_kwh": 68015.1,
+    "co2_kg": 92693.7,
+    "service_by_group": {
+     "feeder-a": 0.8158,
+     "feeder-b": 0.7918,
+     "feeder-c": 0.7846,
+     "feeder-d": 0.7648,
+     "feeder-e": 0.7659,
+     "feeder-f": 0.7377
+    }
+   },
+   "munawaba_no_lookahead": {
+    "strategy": "munawaba_no_lookahead",
+    "hours": 8784,
+    "diesel_litres": 34695.4,
+    "diesel_starts": 317,
+    "cost_usd": 40641.56,
+    "demand_kwh": 320169.0,
+    "served_kwh": 242717.3,
+    "unmet_kwh": 77451.7,
+    "critical_unmet_kwh": 7594.59,
+    "worst_group_service": 0.7274,
+    "jain_fairness": 0.9991,
+    "battery_throughput_kwh": 108381.5,
+    "co2_kg": 92983.7,
+    "service_by_group": {
+     "feeder-a": 0.8022,
+     "feeder-b": 0.7614,
+     "feeder-c": 0.7671,
+     "feeder-d": 0.7472,
+     "feeder-e": 0.7552,
+     "feeder-f": 0.7274
+    }
+   }
+  }
+ },
+ "forecast_mae_wm2": {
+  "sanaa": {
+   "blend": 23.7,
+   "persistence": 25.4,
+   "profile7": 26.9
+  },
+  "aden": {
+   "blend": 15.5,
+   "persistence": 16.9,
+   "profile7": 17.1
+  },
+  "taiz": {
+   "blend": 25.0,
+   "persistence": 27.0,
+   "profile7": 27.8
+  },
+  "beirut": {
+   "blend": 21.2,
+   "persistence": 22.0,
+   "profile7": 24.9
+  },
+  "baghdad": {
+   "blend": 23.4,
+   "persistence": 24.9,
+   "profile7": 26.0
+  },
+  "gaza": {
+   "blend": 17.6,
+   "persistence": 19.2,
+   "profile7": 19.3
+  }
+ },
+ "robustness": {
+  "fuel_1800": {
+   "unmet": 98264.0,
+   "critical": 11797.9,
+   "worst": 0.6529
+  },
+  "fuel_2800": {
+   "unmet": 56553.3,
+   "critical": 5852.15,
+   "worst": 0.7908
+  },
+  "fuel_3800": {
+   "unmet": 16234.9,
+   "critical": 1123.59,
+   "worst": 0.9302
+  },
+  "grid_0h": {
+   "unmet": 116996.2,
+   "critical": 13402.48
+  },
+  "grid_4h": {
+   "unmet": 56553.3,
+   "critical": 5852.15
+  },
+  "grid_8h": {
+   "unmet": 23344.9,
+   "critical": 1914.7
+  },
+  "noisy_forecast_pm45pct": {
+   "unmet": 57372.4,
+   "critical": 6144.94
+  }
+ },
+ "totals_6_cities": {
+  "munawaba": {
+   "litres": 207758,
+   "unmet_kwh": 600535,
+   "critical_unmet_kwh": 51134,
+   "mean_worst_feeder": 0.6944
+  },
+  "load_following": {
+   "litres": 207505,
+   "unmet_kwh": 611683,
+   "critical_unmet_kwh": 55588,
+   "mean_worst_feeder": 0.6354
+  },
+  "cycle_charging": {
+   "litres": 208286,
+   "unmet_kwh": 664379,
+   "critical_unmet_kwh": 66743,
+   "mean_worst_feeder": 0.6424
+  },
+  "greedy_rich_first": {
+   "litres": 207758,
+   "unmet_kwh": 600535,
+   "critical_unmet_kwh": 51134,
+   "mean_worst_feeder": 0.5863
+  },
+  "proportional_static": {
+   "litres": 207758,
+   "unmet_kwh": 600535,
+   "critical_unmet_kwh": 51134,
+   "mean_worst_feeder": 0.6534
+  },
+  "munawaba_no_debt": {
+   "litres": 207758,
+   "unmet_kwh": 600535,
+   "critical_unmet_kwh": 51134,
+   "mean_worst_feeder": 0.6534
+  },
+  "munawaba_no_mpc": {
+   "litres": 207505,
+   "unmet_kwh": 611683,
+   "critical_unmet_kwh": 55588,
+   "mean_worst_feeder": 0.6843
+  },
+  "munawaba_no_lookahead": {
+   "litres": 208119,
+   "unmet_kwh": 640149,
+   "critical_unmet_kwh": 55088,
+   "mean_worst_feeder": 0.676
+  }
+ }
+}
