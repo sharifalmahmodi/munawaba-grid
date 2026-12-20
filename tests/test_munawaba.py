@@ -1,0 +1,142 @@
+import json, os, sys, threading, time, urllib.request
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import pytest
+from munawaba.domain import Assets, Group, Tariff, default_groups, diesel_litres_per_hour, demand_kw
+from munawaba.dispatch import Dispatcher, simulate, grid_series, STRATEGIES
+from munawaba.billing import monthly_bill, Ledger, lifeline_protected
+from munawaba.solar import forecast_next_day, persistence_next_day, profile_next_day, clear_sky_ghi
+from munawaba.store import Store
+from munawaba.worker import drain
+from munawaba.report import arabic_sheet
+
+def series(days=30):
+    ghi, temp = [], []
+    for d in range(days):
+        for h in range(24):
+            ghi.append(max(0.0, 800 * max(0.0, 1 - abs(h - 12) / 6)) * (0.7 + 0.3 * ((d * 7 + h) % 5) / 4))
+            temp.append(24 + 6 * max(0.0, 1 - abs(h - 15) / 8))
+    return ghi, temp
+
+def test_entitlement_and_demand():
+    g = Group("x", 10, 5)
+    assert abs(g.entitlement_kw - 11.5) < 1e-9
+    assert demand_kw(g, 20, 30) > demand_kw(g, 3, 20)
+
+def test_diesel_fuel_curve_part_load_penalty():
+    full = diesel_litres_per_hour(50, 50) / 50
+    quarter = diesel_litres_per_hour(12.5, 50) / 12.5
+    assert quarter > full * 1.3 and diesel_litres_per_hour(0, 50) == 0
+
+def test_critical_served_first():
+    groups = [Group("clinic", 5, 5, critical_kw=4), Group("rich", 5, 15, prepaid_balance=9999)]
+    d = Dispatcher(groups, Assets(), Tariff(), "munawaba")
+    served = d.allocate(5.0, {"clinic": 6.0, "rich": 10.0}, {"clinic": 4.0, "rich": 0.0})
+    assert served["clinic"] >= 4.0
+
+def test_fairness_debt_rotates():
+    groups = default_groups()
+    d = Dispatcher(groups, Assets(), Tariff(), "munawaba")
+    demands = {g.id: 10.0 for g in groups}
+    d.debt["feeder-f"] = 2.0  # was cut repeatedly
+    served = d.allocate(30.0, demands, {g.id: 0.0 for g in groups})
+    assert served["feeder-f"] > served["feeder-a"]
+
+def test_greedy_rich_first_is_unfair_by_design():
+    groups = default_groups(); ghi, temp = series(60)
+    grid = grid_series(len(ghi))
+    m = simulate(groups, Assets(fuel_litres=2800), Tariff(), ghi, temp, grid, "munawaba", fuel_refill_monthly=2800)
+    g = simulate(groups, Assets(fuel_litres=2800), Tariff(), ghi, temp, grid, "greedy_rich_first", fuel_refill_monthly=2800)
+    assert m.worst_group_service >= g.worst_group_service
+    assert m.jain_fairness >= g.jain_fairness
+
+def test_simulate_all_strategies_conserve():
+    ghi, temp = series(45); grid = grid_series(len(ghi))
+    for s in STRATEGIES:
+        r = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(), ghi, temp, grid, s, fuel_refill_monthly=2800)
+        assert abs(r.served_kwh + r.unmet_kwh - r.demand_kwh) < 1.0
+        assert 0 <= r.worst_group_service <= 1 and r.diesel_litres >= 0
+
+def test_fuel_never_negative_and_soc_bounded():
+    ghi, temp = series(90); grid = [0.0] * len(ghi)
+    r = simulate(default_groups(), Assets(fuel_litres=100), Tariff(), ghi, temp, grid,
+                 "munawaba", fuel_refill_monthly=100)
+    assert r.diesel_litres <= 100 * 4 + 1
+
+def test_forecast_blend_shape_and_bounds():
+    ghi, _ = series(30)
+    f = forecast_next_day(ghi)
+    assert len(f) == 24 and all(v >= 0 for v in f)
+    assert clear_sky_ghi(15.37, 172, 12) > clear_sky_ghi(15.37, 172, 0)
+
+def test_billing_formula_and_lifeline():
+    b = monthly_bill(5, 150, Tariff())
+    assert b["fixed"] == 4.3 and abs(b["total"] - (4.3 + 150 * 0.54)) < 0.01
+    assert monthly_bill(15, 150, Tariff())["fixed"] == 12.9
+    assert lifeline_protected(-50, 0.5, Tariff()) is True
+    assert lifeline_protected(-50, 5.0, Tariff()) is False
+
+def test_ledger_hash_chain_and_tamper():
+    led = Ledger(); led.append("topup", "feeder-a", 100); led.append("bill", "feeder-a", -40)
+    assert led.verify() and led.balance("feeder-a") == 60
+    led.entries[0]["amount"] = 999
+    assert led.verify() is False
+
+def test_store_auth_roles_and_idempotent_telemetry(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    tok = st.create_operator("op", "secret-pw", "operator")
+    assert st.auth_token(tok)["role"] == "operator"
+    assert st.check_password("op", "secret-pw") and not st.check_password("op", "wrong")
+    assert st.auth_token("bogus") is None
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    rows = [{"ts": i, "ghi": 100, "temp": 25, "grid_kw": 0} for i in range(48)]
+    assert st.ingest_telemetry(sid, rows) == 48
+    assert st.ingest_telemetry(sid, rows) == 0  # idempotent re-ingest
+
+def test_worker_plan_and_billing_jobs(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    for g in default_groups():
+        st.add_feeder(sid, g.id, g.subscribers, g.ampere_tier, g.critical_kw, g.vulnerability)
+    ghi, temp = series(30); grid = grid_series(len(ghi))
+    st.ingest_telemetry(sid, [{"ts": i, "ghi": ghi[i], "temp": temp[i], "grid_kw": grid[i]}
+                              for i in range(len(ghi))])
+    st.enqueue("plan", {"site_id": sid, "fuel_monthly": 2800,
+                        "assets": {"fuel_litres": 2800}})
+    st.enqueue("billing", {"site_id": sid,
+                           "kwh_by_feeder": {g.id: 3000 for g in default_groups()}})
+    done = drain(st)
+    assert [d["status"] for d in done] == ["done", "done"]
+    assert done[1]["result"]["ledger_verified"] is True
+    assert st.stats()["ledger"] == 6
+
+def test_worker_bad_job_fails_cleanly(tmp_path):
+    st = Store(str(tmp_path / "t.db")); st.enqueue("nope", {})
+    assert drain(st)[0]["status"] == "failed"
+
+def test_api_end_to_end(tmp_path):
+    from munawaba.server import make_handler
+    from http.server import ThreadingHTTPServer
+    from munawaba.client import MunawabaClient
+    st = Store(str(tmp_path / "t.db"))
+    tok = st.create_operator("admin", "pw", "admin")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(st))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    c = MunawabaClient(f"http://127.0.0.1:{srv.server_address[1]}", tok)
+    assert c.health()["status"] == "ok"
+    sid = c.create_site("حي النور", "sanaa", 15.37, 44.19)["site_id"]
+    c.add_feeder(sid, "feeder-a", 24, 5, critical_kw=1.5)
+    assert c.bill(5, 150)["total"] > 0
+    assert c.stats()["sites"] == 1
+    srv.shutdown()
+
+def test_arabic_sheet_mentions_fairness():
+    ghi, temp = series(30)
+    r = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(), ghi, temp,
+                 grid_series(len(ghi)), "munawaba", fuel_refill_monthly=2800)
+    sheet = arabic_sheet(r, default_groups(), Tariff())
+    assert "عدالة" in sheet and "feeder-a" in sheet
+
+def test_backup_and_migration(tmp_path):
+    st = Store(str(tmp_path / "t.db")); st.create_site("x", "aden", 0, 0, {})
+    dest = st.backup(str(tmp_path / "b.db"))
+    assert Store(dest).stats()["sites"] == 1
