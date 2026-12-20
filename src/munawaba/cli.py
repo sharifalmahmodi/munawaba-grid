@@ -1,0 +1,84 @@
+"""munawaba CLI: init, seed, simulate, plan, bill, serve, worker, backup."""
+from __future__ import annotations
+import argparse, json, sys
+from .domain import Assets, Tariff, default_groups
+from .dispatch import simulate, grid_series, STRATEGIES
+from .billing import monthly_bill
+from .report import arabic_sheet
+from .store import Store
+from .worker import drain
+from .server import serve
+
+CITIES = {"sanaa": (15.37, 44.19), "aden": (12.78, 45.03), "taiz": (13.58, 44.02),
+          "beirut": (33.89, 35.50), "baghdad": (33.31, 44.36), "gaza": (31.50, 34.47)}
+
+def _load_series(path):
+    d = json.load(open(path))["properties"]["parameter"]
+    ghi = [max(0.0, v) for k, v in sorted(d["ALLSKY_SFC_SW_DWN"].items())]
+    temp = [v for k, v in sorted(d["T2M"].items())]
+    return ghi, temp
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="munawaba", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("init"); p.add_argument("--db", default="munawaba.db")
+    p.add_argument("--admin", default="admin"); p.add_argument("--password", required=True)
+    p = sub.add_parser("seed"); p.add_argument("--db", default="munawaba.db")
+    p.add_argument("--city", default="sanaa", choices=list(CITIES))
+    p.add_argument("--data", help="NASA POWER hourly JSON to ingest as telemetry")
+    p = sub.add_parser("simulate"); p.add_argument("--data", required=True)
+    p.add_argument("--fuel-monthly", type=float, default=2800)
+    p.add_argument("--strategies", default="munawaba,load_following,cycle_charging,greedy_rich_first")
+    p.add_argument("--sheet", action="store_true")
+    p = sub.add_parser("bill"); p.add_argument("--amps", type=float, default=5)
+    p.add_argument("--kwh", type=float, default=150)
+    p = sub.add_parser("serve"); p.add_argument("--db", default="munawaba.db")
+    p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8765)
+    p = sub.add_parser("worker"); p.add_argument("--db", default="munawaba.db")
+    p = sub.add_parser("backup"); p.add_argument("--db", default="munawaba.db")
+    p.add_argument("--dest", default="munawaba-backup.db")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "init":
+        store = Store(args.db)
+        token = store.create_operator(args.admin, args.password, role="admin")
+        print(json.dumps({"db": args.db, "admin": args.admin, "token": token,
+                          "note": "store the token safely; it is shown once"}))
+    elif args.cmd == "seed":
+        store = Store(args.db); lat, lon = CITIES[args.city]
+        sid = store.create_site(f"{args.city} neighborhood", args.city, lat, lon, {})
+        for g in default_groups():
+            store.add_feeder(sid, g.id, g.subscribers, g.ampere_tier, g.critical_kw, g.vulnerability)
+        ingested = 0
+        if args.data:
+            ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
+            ingested = store.ingest_telemetry(sid, [
+                {"ts": i, "ghi": ghi[i], "temp": temp[i], "grid_kw": grid[i]}
+                for i in range(len(ghi))])
+        print(json.dumps({"site_id": sid, "feeders": 6, "telemetry_rows": ingested}))
+    elif args.cmd == "simulate":
+        ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
+        groups = default_groups(); results = {}
+        for s in args.strategies.split(","):
+            r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
+                         ghi, temp, grid, s, fuel_refill_monthly=args.fuel_monthly)
+            results[s] = r.as_dict()
+            print(f"{s:22s} litres={r.diesel_litres:9.0f} unmet={r.unmet_kwh:9.0f} "
+                  f"critical_unmet={r.critical_unmet_kwh:8.0f} worst_feeder={r.worst_group_service:.1%} "
+                  f"jain={r.jain_fairness:.3f} starts={r.diesel_starts}")
+        if args.sheet:
+            r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
+                         ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly)
+            print("\n" + arabic_sheet(r, groups, Tariff()))
+    elif args.cmd == "bill":
+        print(json.dumps(monthly_bill(args.amps, args.kwh, Tariff()), indent=1))
+    elif args.cmd == "serve":
+        print(f"Munawaba console on http://{args.host}:{args.port} (Arabic RTL)")
+        serve(Store(args.db), args.host, args.port)
+    elif args.cmd == "worker":
+        print(json.dumps({"processed": drain(Store(args.db))}, default=str)[:2000])
+    elif args.cmd == "backup":
+        print(json.dumps({"backup": Store(args.db).backup(args.dest)}))
+
+if __name__ == "__main__":
+    main()

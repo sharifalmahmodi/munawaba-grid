@@ -1,0 +1,123 @@
+"""SQLite persistence: operators/roles, sites, feeders, telemetry (idempotent),
+jobs queue, plans, ledger, alerts, audit. Schema-versioned with migration."""
+from __future__ import annotations
+import hashlib, hmac, json, os, secrets, sqlite3, time
+
+SCHEMA_VERSION = 2
+DDL = """
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS operators(id INTEGER PRIMARY KEY, name TEXT UNIQUE,
+  role TEXT, pw_hash TEXT, token_hash TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY, name TEXT, city TEXT,
+  lat REAL, lon REAL, config TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS feeders(id INTEGER PRIMARY KEY, site_id INTEGER,
+  feeder_key TEXT, subscribers INTEGER, ampere_tier REAL, critical_kw REAL,
+  vulnerability REAL, UNIQUE(site_id, feeder_key));
+CREATE TABLE IF NOT EXISTS telemetry(id INTEGER PRIMARY KEY, site_id INTEGER,
+  ts INTEGER, ghi REAL, temp REAL, grid_kw REAL, soc REAL, diesel_kw REAL,
+  UNIQUE(site_id, ts));
+CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY, kind TEXT, payload TEXT,
+  status TEXT DEFAULT 'queued', result TEXT, created REAL, done REAL);
+CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, seq INTEGER, kind TEXT,
+  account TEXT, amount REAL, note TEXT, prev TEXT, hash TEXT);
+CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY, site_id INTEGER,
+  level TEXT, message TEXT, created REAL, ack INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, actor TEXT, action TEXT,
+  detail TEXT, created REAL);
+"""
+
+def _hash_pw(pw: str, salt: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), 120_000).hex()
+
+class Store:
+    def __init__(self, path: str):
+        self.path = path
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.migrate()
+    def migrate(self):
+        self.db.executescript(DDL)
+        row = self.db.execute("SELECT v FROM meta WHERE k='schema'").fetchone()
+        if not row:
+            self.db.execute("INSERT INTO meta VALUES('schema',?)", (str(SCHEMA_VERSION),))
+        self.db.commit()
+    # operators / auth
+    def create_operator(self, name, password, role="operator"):
+        salt = secrets.token_hex(8)
+        token = secrets.token_urlsafe(24)
+        self.db.execute("INSERT INTO operators(name,role,pw_hash,token_hash,created) VALUES(?,?,?,?,?)",
+            (name, role, salt + "$" + _hash_pw(password, salt),
+             hashlib.sha256(token.encode()).hexdigest(), time.time()))
+        self.db.commit(); return token
+    def auth_token(self, token):
+        if not token: return None
+        row = self.db.execute("SELECT name,role FROM operators WHERE token_hash=?",
+                              (hashlib.sha256(token.encode()).hexdigest(),)).fetchone()
+        return dict(row) if row else None
+    def check_password(self, name, password):
+        row = self.db.execute("SELECT pw_hash FROM operators WHERE name=?", (name,)).fetchone()
+        if not row: return False
+        salt, h = row["pw_hash"].split("$")
+        return hmac.compare_digest(h, _hash_pw(password, salt))
+    # sites / feeders / telemetry
+    def create_site(self, name, city, lat, lon, config: dict):
+        cur = self.db.execute("INSERT INTO sites(name,city,lat,lon,config,created) VALUES(?,?,?,?,?,?)",
+                              (name, city, lat, lon, json.dumps(config), time.time()))
+        self.db.commit(); return cur.lastrowid
+    def add_feeder(self, site_id, key, subscribers, tier, critical_kw=0.0, vulnerability=1.0):
+        self.db.execute("INSERT OR REPLACE INTO feeders(site_id,feeder_key,subscribers,ampere_tier,critical_kw,vulnerability) VALUES(?,?,?,?,?,?)",
+                        (site_id, key, subscribers, tier, critical_kw, vulnerability))
+        self.db.commit()
+    def feeders(self, site_id):
+        return [dict(r) for r in self.db.execute("SELECT * FROM feeders WHERE site_id=?", (site_id,))]
+    def sites(self):
+        return [dict(r) for r in self.db.execute("SELECT * FROM sites")]
+    def ingest_telemetry(self, site_id, rows):
+        n = 0
+        for r in rows:
+            cur = self.db.execute("INSERT OR IGNORE INTO telemetry(site_id,ts,ghi,temp,grid_kw,soc,diesel_kw) VALUES(?,?,?,?,?,?,?)",
+                (site_id, r["ts"], r.get("ghi"), r.get("temp"), r.get("grid_kw"), r.get("soc"), r.get("diesel_kw")))
+            n += cur.rowcount
+        self.db.commit(); return n
+    def telemetry(self, site_id, limit=8760):
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM telemetry WHERE site_id=? ORDER BY ts DESC LIMIT ?", (site_id, limit))][::-1]
+    # jobs
+    def enqueue(self, kind, payload):
+        cur = self.db.execute("INSERT INTO jobs(kind,payload,created) VALUES(?,?,?)",
+                              (kind, json.dumps(payload), time.time()))
+        self.db.commit(); return cur.lastrowid
+    def next_job(self):
+        row = self.db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id LIMIT 1").fetchone()
+        if not row: return None
+        self.db.execute("UPDATE jobs SET status='running' WHERE id=?", (row["id"],)); self.db.commit()
+        return dict(row)
+    def finish_job(self, job_id, result, status="done"):
+        self.db.execute("UPDATE jobs SET status=?,result=?,done=? WHERE id=?",
+                        (status, json.dumps(result), time.time(), job_id)); self.db.commit()
+    def job(self, job_id):
+        row = self.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return dict(row) if row else None
+    # ledger / alerts / audit
+    def ledger_append(self, entry):
+        self.db.execute("INSERT INTO ledger(seq,kind,account,amount,note,prev,hash) VALUES(?,?,?,?,?,?,?)",
+            (entry["seq"], entry["kind"], entry["account"], entry["amount"],
+             entry["note"], entry["prev"], entry["hash"])); self.db.commit()
+    def ledger_entries(self):
+        return [dict(r) for r in self.db.execute("SELECT * FROM ledger ORDER BY seq")]
+    def alert(self, site_id, level, message):
+        self.db.execute("INSERT INTO alerts(site_id,level,message,created) VALUES(?,?,?,?)",
+                        (site_id, level, message, time.time())); self.db.commit()
+    def alerts(self, site_id=None):
+        q = "SELECT * FROM alerts" + (" WHERE site_id=?" if site_id else "") + " ORDER BY id DESC LIMIT 100"
+        return [dict(r) for r in self.db.execute(q, (site_id,) if site_id else ())]
+    def audit(self, actor, action, detail=""):
+        self.db.execute("INSERT INTO audit(actor,action,detail,created) VALUES(?,?,?,?)",
+                        (actor, action, detail, time.time())); self.db.commit()
+    def stats(self):
+        out = {}
+        for t in ("operators", "sites", "feeders", "telemetry", "jobs", "ledger", "alerts"):
+            out[t] = self.db.execute(f"SELECT COUNT(*) c FROM {t}").fetchone()["c"]
+        return out
+    def backup(self, dest):
+        import shutil; self.db.commit(); shutil.copyfile(self.path, dest); return dest
