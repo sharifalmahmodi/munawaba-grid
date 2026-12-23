@@ -12,18 +12,18 @@ Full numbers: `evaluation.json`; rerun: `scripts/fetch_data.py` + `scripts/bench
 
 | Strategy | Unmet kWh | Critical unmet | Mean worst feeder |
 |---|---:|---:|---:|
-| **MUNAWABA** | **600,535** | **51,134** | **69.4%** |
-| Load-following (HOMER LF) | 611,683 | 55,588 | 63.5% |
-| Cycle-charging (HOMER CC) | 664,379 | 66,743 | 64.2% |
+| **MUNAWABA** | **600,535** | **51,134** | **71.1%** |
+| Load-following (HOMER LF) | 611,683 | 55,588 | 67.6% |
+| Cycle-charging (HOMER CC) | 664,379 | 66,743 | 66.4% |
 | Rich-first allocation* | 600,535 | 51,134 | 58.6% |
-| Proportional static* | 600,535 | 51,134 | 65.3% |
+| Proportional static* | 600,535 | 51,134 | 68.5% |
 
 \* shares MUNAWABA's energy layer to isolate allocation. MUNAWABA vs LF:
-unmet −1.8%, critical unmet −8.0%, worst feeder +5.9 pts. Vs rich-first,
-worst feeder +10.8 pts at identical energy — fairness is not bought with fuel.
+unmet −1.8%, critical unmet −8.0%, worst feeder +3.5 pts. Vs rich-first,
+worst feeder +12.4 pts at identical energy — fairness is not bought with fuel.
 
 ## Ablations (each component carries measurable weight)
-- No fairness debt: worst feeder 69.4% → 65.3%.
+- No fairness debt: worst feeder 71.1% → 68.5%.
 - No MPC (load-following energy): unmet 600,535 → 611,683; critical +8.7%.
 - No lookahead (1h MPC): unmet → 640,149 (+6.6%).
 - Block-only diesel (efficient point or off) was implemented first and
@@ -40,3 +40,15 @@ unmet +1.4% only. Critical unmet remains large in absolute terms under
 this ration — the system rations darkness fairly; it does not abolish it.
 Load test: telemetry ingest ~135k rows/s batched, billing API ~757 calls/s
 (single process, this VM).
+
+## Order-blind allocation audit (0.2.0)
+Pre-0.2.0 allocation handed shares from a shrinking pool in feeder-list
+order: six equal feeders under scarcity received 7.52/6.27/5.22/4.35/
+3.63/3.02 kW (max/min 2.49x), and reversing the config reversed who won.
+0.2.0 solves exact weighted water-filling for lambda; all 720 feeder
+permutations give identical allocation (deviation 0.0 kW), equal feeders
+get exactly 5.00 kW each. Rerunning the six-city benchmark changed only
+distribution, not energy: unmet/critical/fuel identical, MUNAWABA mean
+worst feeder 69.4% -> 71.1%, load-following 63.5% -> 67.6% (its gap to
+MUNAWABA honestly narrows to +3.5 pts). Reproduce:
+`scripts/fairness_benchmark.py` -> `docs/fairness-allocation.json`.

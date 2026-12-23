@@ -11,17 +11,17 @@
     "served_kwh": 256668.5,
     "unmet_kwh": 56553.3,
     "critical_unmet_kwh": 5852.15,
-    "worst_group_service": 0.7908,
-    "jain_fairness": 0.9994,
+    "worst_group_service": 0.8058,
+    "jain_fairness": 0.9998,
     "battery_throughput_kwh": 124774.3,
     "co2_kg": 92667.4,
     "service_by_group": {
-     "feeder-a": 0.858,
-     "feeder-b": 0.8292,
-     "feeder-c": 0.8278,
-     "feeder-d": 0.8132,
-     "feeder-e": 0.8139,
-     "feeder-f": 0.7908
+     "feeder-a": 0.8453,
+     "feeder-b": 0.8208,
+     "feeder-c": 0.8223,
+     "feeder-d": 0.8123,
+     "feeder-e": 0.8173,
+     "feeder-f": 0.8058
     }
    },
    "load_following": {
@@ -34,17 +34,17 @@
     "served_kwh": 253981.8,
     "unmet_kwh": 59240.0,
     "critical_unmet_kwh": 6907.63,
-    "worst_group_service": 0.7341,
-    "jain_fairness": 0.9974,
+    "worst_group_service": 0.7713,
+    "jain_fairness": 0.999,
     "battery_throughput_kwh": 68279.0,
     "co2_kg": 92586.5,
     "service_by_group": {
-     "feeder-a": 0.8601,
-     "feeder-b": 0.8449,
-     "feeder-c": 0.8452,
-     "feeder-d": 0.816,
-     "feeder-e": 0.7988,
-     "feeder-f": 0.7341
+     "feeder-a": 0.8518,
+     "feeder-b": 0.835,
+     "feeder-c": 0.8244,
+     "feeder-d": 0.8031,
+     "feeder-e": 0.8039,
+     "feeder-f": 0.7713
     }
    },
    "cycle_charging": {
@@ -57,17 +57,17 @@
     "served_kwh": 243379.7,
     "unmet_kwh": 69842.1,
     "critical_unmet_kwh": 9224.71,
-    "worst_group_service": 0.7377,
-    "jain_fairness": 0.9991,
+    "worst_group_service": 0.7534,
+    "jain_fairness": 0.9996,
     "battery_throughput_kwh": 118264.3,
     "co2_kg": 92925.2,
     "service_by_group": {
-     "feeder-a": 0.8126,
-     "feeder-b": 0.7924,
-     "feeder-c": 0.7937,
-     "feeder-d": 0.766,
-     "feeder-e": 0.7743,
-     "feeder-f": 0.7377
+     "feeder-a": 0.802,
+     "feeder-b": 0.7803,
+     "feeder-c": 0.7857,
+     "feeder-d": 0.7651,
+     "feeder-e": 0.7791,
+     "feeder-f": 0.7534
     }
    },
    "greedy_rich_first": {
@@ -103,17 +103,17 @@
     "served_kwh": 256668.5,
     "unmet_kwh": 56553.3,
     "critical_unmet_kwh": 5852.15,
-    "worst_group_service": 0.7524,
-    "jain_fairness": 0.9979,
+    "worst_group_service": 0.7828,
+    "jain_fairness": 0.9992,
     "battery_throughput_kwh": 124774.3,
     "co2_kg": 92667.4,
     "service_by_group": {
-     "feeder-a": 0.8707,
-     "feeder-b": 0.8481,
-     "feeder-c": 0.8468,
-     "feeder-d": 0.8118,
-     "feeder-e": 0.8135,
-     "feeder-f": 0.7524
+     "feeder-a": 0.8572,
+     "feeder-b": 0.8321,
+     "feeder-c": 0.833,
+     "feeder-d": 0.8077,
+     "feeder-e": 0.8175,
+     "feeder-f": 0.7828
     }
    },
    "munawaba_no_debt": {
@@ -126,17 +126,17 @@
     "served_kwh": 256668.5,
     "unmet_kwh": 56553.3,
     "critical_unmet_kwh": 5852.15,
-    "worst_group_service": 0.7524,
-    "jain_fairness": 0.9979,
+    "worst_group_service": 0.7828,
+    "jain_fairness": 0.9992,
     "battery_throughput_kwh": 124774.3,
     "co2_kg": 92667.4,
     "service_by_group": {
-     "feeder-a": 0.8707,
-     "feeder-b": 0.8481,
-     "feeder-c": 0.8468,
-     "feeder-d": 0.8118,
-     "feeder-e": 0.8135,
-     "feeder-f": 0.7524
+     "feeder-a": 0.8572,
+     "feeder-b": 0.8321,
+     "feeder-c": 0.833,
+     "feeder-d": 0.8077,
+     "feeder-e": 0.8175,
+     "feeder-f": 0.7828
     }
    },
    "munawaba_no_mpc": {
@@ -149,17 +149,17 @@
     "served_kwh": 253981.8,
     "unmet_kwh": 59240.0,
     "critical_unmet_kwh": 6907.63,
-    "worst_group_service": 0.7765,
-    "jain_fairness": 0.9991,
+    "worst_group_service": 0.7947,
+    "jain_fairness": 0.9997,
     "battery_throughput_kwh": 68279.0,
     "co2_kg": 92586.5,
     "service_by_group": {
-     "feeder-a": 0.8518,
-     "feeder-b": 0.8327,
-     "feeder-c": 0.8221,
-     "feeder-d": 0.804,
-     "feeder-e": 0.8026,
-     "feeder-f": 0.7765
+     "feeder-a": 0.8411,
+     "feeder-b": 0.8193,
+     "feeder-c": 0.8127,
+     "feeder-d": 0.8022,
+     "feeder-e": 0.8077,
+     "feeder-f": 0.7947
     }
    },
    "munawaba_no_lookahead": {
@@ -172,17 +172,17 @@
     "served_kwh": 250029.4,
     "unmet_kwh": 63192.5,
     "critical_unmet_kwh": 6463.61,
-    "worst_group_service": 0.769,
-    "jain_fairness": 0.9992,
+    "worst_group_service": 0.7841,
+    "jain_fairness": 0.9997,
     "battery_throughput_kwh": 110929.3,
     "co2_kg": 92829.3,
     "service_by_group": {
-     "feeder-a": 0.8416,
-     "feeder-b": 0.8072,
-     "feeder-c": 0.8057,
-     "feeder-d": 0.7905,
-     "feeder-e": 0.7925,
-     "feeder-f": 0.769
+     "feeder-a": 0.8267,
+     "feeder-b": 0.7981,
+     "feeder-c": 0.8007,
+     "feeder-d": 0.7899,
+     "feeder-e": 0.7965,
+     "feeder-f": 0.7841
     }
    }
   },
@@ -197,17 +197,17 @@
     "served_kwh": 263966.5,
     "unmet_kwh": 133322.1,
     "critical_unmet_kwh": 10602.69,
-    "worst_group_service": 0.6278,
-    "jain_fairness": 0.9982,
+    "worst_group_service": 0.6453,
+    "jain_fairness": 0.9993,
     "battery_throughput_kwh": 107890.0,
     "co2_kg": 92590.2,
     "service_by_group": {
-     "feeder-a": 0.7205,
-     "feeder-b": 0.6722,
-     "feeder-c": 0.6747,
+     "feeder-a": 0.7,
+     "feeder-b": 0.6614,
+     "feeder-c": 0.6695,
      "feeder-d": 0.6523,
-     "feeder-e": 0.6601,
-     "feeder-f": 0.6278
+     "feeder-e": 0.6649,
+     "feeder-f": 0.6453
     }
    },
    "load_following": {
@@ -220,17 +220,17 @@
     "served_kwh": 262903.7,
     "unmet_kwh": 134385.0,
     "critical_unmet_kwh": 11007.27,
-    "worst_group_service": 0.5693,
-    "jain_fairness": 0.9929,
+    "worst_group_service": 0.611,
+    "jain_fairness": 0.9974,
     "battery_throughput_kwh": 62513.4,
     "co2_kg": 92454.3,
     "service_by_group": {
-     "feeder-a": 0.7469,
-     "feeder-b": 0.7062,
-     "feeder-c": 0.7014,
-     "feeder-d": 0.6482,
-     "feeder-e": 0.6499,
-     "feeder-f": 0.5693
+     "feeder-a": 0.7202,
+     "feeder-b": 0.6799,
+     "feeder-c": 0.6811,
+     "feeder-d": 0.644,
+     "feeder-e": 0.6594,
+     "feeder-f": 0.611
     }
    },
    "cycle_charging": {
@@ -243,17 +243,17 @@
     "served_kwh": 256065.0,
     "unmet_kwh": 141223.6,
     "critical_unmet_kwh": 12444.09,
-    "worst_group_service": 0.5784,
-    "jain_fairness": 0.9953,
+    "worst_group_service": 0.6052,
+    "jain_fairness": 0.9983,
     "battery_throughput_kwh": 103050.7,
     "co2_kg": 92794.5,
     "service_by_group": {
-     "feeder-a": 0.7198,
-     "feeder-b": 0.6745,
-     "feeder-c": 0.6707,
-     "feeder-d": 0.6215,
-     "feeder-e": 0.6391,
-     "feeder-f": 0.5784
+     "feeder-a": 0.6901,
+     "feeder-b": 0.6489,
+     "feeder-c": 0.6601,
+     "feeder-d": 0.6242,
+     "feeder-e": 0.6488,
+     "feeder-f": 0.6052
     }
    },
    "greedy_rich_first": {
@@ -289,17 +289,17 @@
     "served_kwh": 263966.5,
     "unmet_kwh": 133322.1,
     "critical_unmet_kwh": 10602.69,
-    "worst_group_service": 0.5833,
-    "jain_fairness": 0.9941,
+    "worst_group_service": 0.6179,
+    "jain_fairness": 0.9978,
     "battery_throughput_kwh": 107890.0,
     "co2_kg": 92590.2,
     "service_by_group": {
-     "feeder-a": 0.7477,
-     "feeder-b": 0.7018,
-     "feeder-c": 0.6973,
-     "feeder-d": 0.6434,
-     "feeder-e": 0.6571,
-     "feeder-f": 0.5833
+     "feeder-a": 0.7177,
+     "feeder-b": 0.6738,
+     "feeder-c": 0.6828,
+     "feeder-d": 0.6441,
+     "feeder-e": 0.6663,
+     "feeder-f": 0.6179
     }
    },
    "munawaba_no_debt": {
@@ -312,17 +312,17 @@
     "served_kwh": 263966.5,
     "unmet_kwh": 133322.1,
     "critical_unmet_kwh": 10602.69,
-    "worst_group_service": 0.5833,
-    "jain_fairness": 0.9941,
+    "worst_group_service": 0.6179,
+    "jain_fairness": 0.9978,
     "battery_throughput_kwh": 107890.0,
     "co2_kg": 92590.2,
     "service_by_group": {
-     "feeder-a": 0.7477,
-     "feeder-b": 0.7018,
-     "feeder-c": 0.6973,
-     "feeder-d": 0.6434,
-     "feeder-e": 0.6571,
-     "feeder-f": 0.5833
+     "feeder-a": 0.7177,
+     "feeder-b": 0.6738,
+     "feeder-c": 0.6828,
+     "feeder-d": 0.6441,
+     "feeder-e": 0.6663,
+     "feeder-f": 0.6179
     }
    },
    "munawaba_no_mpc": {
@@ -335,17 +335,17 @@
     "served_kwh": 262903.7,
     "unmet_kwh": 134385.0,
     "critical_unmet_kwh": 11007.27,
-    "worst_group_service": 0.6218,
-    "jain_fairness": 0.9979,
+    "worst_group_service": 0.6414,
+    "jain_fairness": 0.9992,
     "battery_throughput_kwh": 62513.4,
     "co2_kg": 92454.3,
     "service_by_group": {
-     "feeder-a": 0.7213,
-     "feeder-b": 0.6759,
-     "feeder-c": 0.6729,
-     "feeder-d": 0.6493,
-     "feeder-e": 0.6558,
-     "feeder-f": 0.6218
+     "feeder-a": 0.7004,
+     "feeder-b": 0.6617,
+     "feeder-c": 0.6663,
+     "feeder-d": 0.6488,
+     "feeder-e": 0.6616,
+     "feeder-f": 0.6414
     }
    },
    "munawaba_no_lookahead": {
@@ -358,17 +358,17 @@
     "served_kwh": 257145.1,
     "unmet_kwh": 140143.5,
     "critical_unmet_kwh": 11253.12,
-    "worst_group_service": 0.6117,
-    "jain_fairness": 0.9982,
+    "worst_group_service": 0.6283,
+    "jain_fairness": 0.9993,
     "battery_throughput_kwh": 91169.6,
     "co2_kg": 92717.3,
     "service_by_group": {
-     "feeder-a": 0.7039,
-     "feeder-b": 0.6531,
-     "feeder-c": 0.6569,
+     "feeder-a": 0.683,
+     "feeder-b": 0.6431,
+     "feeder-c": 0.6522,
      "feeder-d": 0.6347,
-     "feeder-e": 0.6434,
-     "feeder-f": 0.6117
+     "feeder-e": 0.6482,
+     "feeder-f": 0.6283
     }
    }
   },
@@ -383,17 +383,17 @@
     "served_kwh": 260634.1,
     "unmet_kwh": 106858.8,
     "critical_unmet_kwh": 9416.09,
-    "worst_group_service": 0.6758,
-    "jain_fairness": 0.9988,
+    "worst_group_service": 0.6924,
+    "jain_fairness": 0.9995,
     "battery_throughput_kwh": 111506.3,
     "co2_kg": 92704.4,
     "service_by_group": {
-     "feeder-a": 0.7581,
-     "feeder-b": 0.7172,
-     "feeder-c": 0.7188,
-     "feeder-d": 0.6998,
-     "feeder-e": 0.7045,
-     "feeder-f": 0.6758
+     "feeder-a": 0.7406,
+     "feeder-b": 0.7083,
+     "feeder-c": 0.7133,
+     "feeder-d": 0.6996,
+     "feeder-e": 0.7084,
+     "feeder-f": 0.6924
     }
    },
    "load_following": {
@@ -406,17 +406,17 @@
     "served_kwh": 258986.3,
     "unmet_kwh": 108506.6,
     "critical_unmet_kwh": 10063.17,
-    "worst_group_service": 0.6189,
-    "jain_fairness": 0.9949,
+    "worst_group_service": 0.658,
+    "jain_fairness": 0.9981,
     "battery_throughput_kwh": 65678.6,
     "co2_kg": 92593.5,
     "service_by_group": {
-     "feeder-a": 0.779,
-     "feeder-b": 0.7424,
-     "feeder-c": 0.741,
-     "feeder-d": 0.6954,
-     "feeder-e": 0.6944,
-     "feeder-f": 0.6189
+     "feeder-a": 0.7562,
+     "feeder-b": 0.7225,
+     "feeder-c": 0.7224,
+     "feeder-d": 0.6897,
+     "feeder-e": 0.7018,
+     "feeder-f": 0.658
     }
    },
    "cycle_charging": {
@@ -429,17 +429,17 @@
     "served_kwh": 250877.2,
     "unmet_kwh": 116615.8,
     "critical_unmet_kwh": 11627.59,
-    "worst_group_service": 0.6242,
-    "jain_fairness": 0.9967,
+    "worst_group_service": 0.6477,
+    "jain_fairness": 0.9988,
     "battery_throughput_kwh": 105131.7,
     "co2_kg": 92957.9,
     "service_by_group": {
-     "feeder-a": 0.7488,
-     "feeder-b": 0.708,
-     "feeder-c": 0.7052,
-     "feeder-d": 0.6614,
-     "feeder-e": 0.6784,
-     "feeder-f": 0.6242
+     "feeder-a": 0.7221,
+     "feeder-b": 0.6857,
+     "feeder-c": 0.6963,
+     "feeder-d": 0.664,
+     "feeder-e": 0.6869,
+     "feeder-f": 0.6477
     }
    },
    "greedy_rich_first": {
@@ -475,17 +475,17 @@
     "served_kwh": 260634.1,
     "unmet_kwh": 106858.8,
     "critical_unmet_kwh": 9416.09,
-    "worst_group_service": 0.6361,
-    "jain_fairness": 0.9959,
+    "worst_group_service": 0.6671,
+    "jain_fairness": 0.9985,
     "battery_throughput_kwh": 111506.3,
     "co2_kg": 92704.4,
     "service_by_group": {
-     "feeder-a": 0.7828,
-     "feeder-b": 0.7396,
-     "feeder-c": 0.738,
-     "feeder-d": 0.69,
-     "feeder-e": 0.7039,
-     "feeder-f": 0.6361
+     "feeder-a": 0.7557,
+     "feeder-b": 0.7166,
+     "feeder-c": 0.7259,
+     "feeder-d": 0.6906,
+     "feeder-e": 0.7114,
+     "feeder-f": 0.6671
     }
    },
    "munawaba_no_debt": {
@@ -498,17 +498,17 @@
     "served_kwh": 260634.1,
     "unmet_kwh": 106858.8,
     "critical_unmet_kwh": 9416.09,
-    "worst_group_service": 0.6361,
-    "jain_fairness": 0.9959,
+    "worst_group_service": 0.6671,
+    "jain_fairness": 0.9985,
     "battery_throughput_kwh": 111506.3,
     "co2_kg": 92704.4,
     "service_by_group": {
-     "feeder-a": 0.7828,
-     "feeder-b": 0.7396,
-     "feeder-c": 0.738,
-     "feeder-d": 0.69,
-     "feeder-e": 0.7039,
-     "feeder-f": 0.6361
+     "feeder-a": 0.7557,
+     "feeder-b": 0.7166,
+     "feeder-c": 0.7259,
+     "feeder-d": 0.6906,
+     "feeder-e": 0.7114,
+     "feeder-f": 0.6671
     }
    },
    "munawaba_no_mpc": {
@@ -521,17 +521,17 @@
     "served_kwh": 258986.3,
     "unmet_kwh": 108506.6,
     "critical_unmet_kwh": 10063.17,
-    "worst_group_service": 0.6677,
-    "jain_fairness": 0.9985,
+    "worst_group_service": 0.6867,
+    "jain_fairness": 0.9994,
     "battery_throughput_kwh": 65678.6,
     "co2_kg": 92593.5,
     "service_by_group": {
-     "feeder-a": 0.7573,
-     "feeder-b": 0.7212,
-     "feeder-c": 0.7152,
-     "feeder-d": 0.695,
-     "feeder-e": 0.6976,
-     "feeder-f": 0.6677
+     "feeder-a": 0.7399,
+     "feeder-b": 0.7079,
+     "feeder-c": 0.7078,
+     "feeder-d": 0.6941,
+     "feeder-e": 0.703,
+     "feeder-f": 0.6867
     }
    },
    "munawaba_no_lookahead": {
@@ -544,17 +544,17 @@
     "served_kwh": 254555.0,
     "unmet_kwh": 112938.0,
     "critical_unmet_kwh": 10327.86,
-    "worst_group_service": 0.6616,
-    "jain_fairness": 0.9988,
+    "worst_group_service": 0.6765,
+    "jain_fairness": 0.9995,
     "battery_throughput_kwh": 99732.3,
     "co2_kg": 92892.6,
     "service_by_group": {
-     "feeder-a": 0.7412,
-     "feeder-b": 0.698,
-     "feeder-c": 0.701,
-     "feeder-d": 0.6823,
-     "feeder-e": 0.6888,
-     "feeder-f": 0.6616
+     "feeder-a": 0.7229,
+     "feeder-b": 0.6897,
+     "feeder-c": 0.6966,
+     "feeder-d": 0.6824,
+     "feeder-e": 0.693,
+     "feeder-f": 0.6765
     }
    }
   },
@@ -569,17 +569,17 @@
     "served_kwh": 247804.1,
     "unmet_kwh": 67896.8,
     "critical_unmet_kwh": 7129.59,
-    "worst_group_service": 0.7555,
-    "jain_fairness": 0.9993,
+    "worst_group_service": 0.7697,
+    "jain_fairness": 0.9997,
     "battery_throughput_kwh": 125856.2,
     "co2_kg": 92973.0,
     "service_by_group": {
-     "feeder-a": 0.824,
-     "feeder-b": 0.7919,
-     "feeder-c": 0.794,
-     "feeder-d": 0.7766,
-     "feeder-e": 0.781,
-     "feeder-f": 0.7555
+     "feeder-a": 0.811,
+     "feeder-b": 0.7839,
+     "feeder-c": 0.7889,
+     "feeder-d": 0.7761,
+     "feeder-e": 0.7844,
+     "feeder-f": 0.7697
     }
    },
    "load_following": {
@@ -592,17 +592,17 @@
     "served_kwh": 245683.1,
     "unmet_kwh": 70017.8,
     "critical_unmet_kwh": 8029.59,
-    "worst_group_service": 0.7014,
-    "jain_fairness": 0.9971,
+    "worst_group_service": 0.7371,
+    "jain_fairness": 0.9989,
     "battery_throughput_kwh": 68082.4,
     "co2_kg": 92868.0,
     "service_by_group": {
-     "feeder-a": 0.832,
-     "feeder-b": 0.8097,
-     "feeder-c": 0.8116,
-     "feeder-d": 0.7776,
-     "feeder-e": 0.7685,
-     "feeder-f": 0.7014
+     "feeder-a": 0.8203,
+     "feeder-b": 0.7976,
+     "feeder-c": 0.7929,
+     "feeder-d": 0.7672,
+     "feeder-e": 0.7739,
+     "feeder-f": 0.7371
     }
    },
    "cycle_charging": {
@@ -615,17 +615,17 @@
     "served_kwh": 235108.9,
     "unmet_kwh": 80592.0,
     "critical_unmet_kwh": 10293.33,
-    "worst_group_service": 0.7042,
-    "jain_fairness": 0.9988,
+    "worst_group_service": 0.7191,
+    "jain_fairness": 0.9995,
     "battery_throughput_kwh": 116479.7,
     "co2_kg": 93219.5,
     "service_by_group": {
-     "feeder-a": 0.7857,
-     "feeder-b": 0.758,
-     "feeder-c": 0.7607,
-     "feeder-d": 0.7284,
-     "feeder-e": 0.7442,
-     "feeder-f": 0.7042
+     "feeder-a": 0.7713,
+     "feeder-b": 0.7437,
+     "feeder-c": 0.7547,
+     "feeder-d": 0.7295,
+     "feeder-e": 0.7494,
+     "feeder-f": 0.7191
     }
    },
    "greedy_rich_first": {
@@ -661,17 +661,17 @@
     "served_kwh": 247804.1,
     "unmet_kwh": 67896.8,
     "critical_unmet_kwh": 7129.59,
-    "worst_group_service": 0.7217,
-    "jain_fairness": 0.9978,
+    "worst_group_service": 0.7484,
+    "jain_fairness": 0.9991,
     "battery_throughput_kwh": 125856.2,
     "co2_kg": 92973.0,
     "service_by_group": {
-     "feeder-a": 0.8392,
-     "feeder-b": 0.8089,
-     "feeder-c": 0.8098,
-     "feeder-d": 0.7709,
-     "feeder-e": 0.7818,
-     "feeder-f": 0.7217
+     "feeder-a": 0.8223,
+     "feeder-b": 0.7912,
+     "feeder-c": 0.799,
+     "feeder-d": 0.7696,
+     "feeder-e": 0.7865,
+     "feeder-f": 0.7484
     }
    },
    "munawaba_no_debt": {
@@ -684,17 +684,17 @@
     "served_kwh": 247804.1,
     "unmet_kwh": 67896.8,
     "critical_unmet_kwh": 7129.59,
-    "worst_group_service": 0.7217,
-    "jain_fairness": 0.9978,
+    "worst_group_service": 0.7484,
+    "jain_fairness": 0.9991,
     "battery_throughput_kwh": 125856.2,
     "co2_kg": 92973.0,
     "service_by_group": {
-     "feeder-a": 0.8392,
-     "feeder-b": 0.8089,
-     "feeder-c": 0.8098,
-     "feeder-d": 0.7709,
-     "feeder-e": 0.7818,
-     "feeder-f": 0.7217
+     "feeder-a": 0.8223,
+     "feeder-b": 0.7912,
+     "feeder-c": 0.799,
+     "feeder-d": 0.7696,
+     "feeder-e": 0.7865,
+     "feeder-f": 0.7484
     }
    },
    "munawaba_no_mpc": {
@@ -707,17 +707,17 @@
     "served_kwh": 245683.1,
     "unmet_kwh": 70017.8,
     "critical_unmet_kwh": 8029.59,
-    "worst_group_service": 0.7429,
-    "jain_fairness": 0.999,
+    "worst_group_service": 0.7608,
+    "jain_fairness": 0.9996,
     "battery_throughput_kwh": 68082.4,
     "co2_kg": 92868.0,
     "service_by_group": {
-     "feeder-a": 0.8205,
-     "feeder-b": 0.7975,
-     "feeder-c": 0.7898,
-     "feeder-d": 0.77,
-     "feeder-e": 0.7711,
-     "feeder-f": 0.7429
+     "feeder-a": 0.8092,
+     "feeder-b": 0.7847,
+     "feeder-c": 0.7808,
+     "feeder-d": 0.7683,
+     "feeder-e": 0.7762,
+     "feeder-f": 0.7608
     }
    },
    "munawaba_no_lookahead": {
@@ -730,17 +730,17 @@
     "served_kwh": 240560.2,
     "unmet_kwh": 75140.7,
     "critical_unmet_kwh": 7497.99,
-    "worst_group_service": 0.7312,
-    "jain_fairness": 0.9991,
+    "worst_group_service": 0.7451,
+    "jain_fairness": 0.9996,
     "battery_throughput_kwh": 107174.3,
     "co2_kg": 92957.9,
     "service_by_group": {
-     "feeder-a": 0.8058,
-     "feeder-b": 0.7652,
-     "feeder-c": 0.771,
-     "feeder-d": 0.7511,
-     "feeder-e": 0.7592,
-     "feeder-f": 0.7312
+     "feeder-a": 0.7909,
+     "feeder-b": 0.7577,
+     "feeder-c": 0.7663,
+     "feeder-d": 0.7509,
+     "feeder-e": 0.763,
+     "feeder-f": 0.7451
     }
    }
   },
@@ -755,17 +755,17 @@
     "served_kwh": 258490.2,
     "unmet_kwh": 165630.7,
     "critical_unmet_kwh": 10914.56,
-    "worst_group_service": 0.5662,
-    "jain_fairness": 0.9971,
+    "worst_group_service": 0.5853,
+    "jain_fairness": 0.9987,
     "battery_throughput_kwh": 100938.3,
     "co2_kg": 93045.3,
     "service_by_group": {
-     "feeder-a": 0.6748,
-     "feeder-b": 0.6146,
-     "feeder-c": 0.6229,
-     "feeder-d": 0.5931,
-     "feeder-e": 0.6071,
-     "feeder-f": 0.5662
+     "feeder-a": 0.6523,
+     "feeder-b": 0.6024,
+     "feeder-c": 0.617,
+     "feeder-d": 0.5928,
+     "feeder-e": 0.6126,
+     "feeder-f": 0.5853
     }
    },
    "load_following": {
@@ -778,17 +778,17 @@
     "served_kwh": 257265.5,
     "unmet_kwh": 166855.4,
     "critical_unmet_kwh": 11486.65,
-    "worst_group_service": 0.4932,
-    "jain_fairness": 0.9879,
+    "worst_group_service": 0.5441,
+    "jain_fairness": 0.9953,
     "battery_throughput_kwh": 57647.8,
     "co2_kg": 92916.7,
     "service_by_group": {
-     "feeder-a": 0.707,
-     "feeder-b": 0.6569,
-     "feeder-c": 0.6583,
-     "feeder-d": 0.5937,
-     "feeder-e": 0.5922,
-     "feeder-f": 0.4932
+     "feeder-a": 0.6792,
+     "feeder-b": 0.6295,
+     "feeder-c": 0.631,
+     "feeder-d": 0.5852,
+     "feeder-e": 0.6034,
+     "feeder-f": 0.5441
     }
    },
    "cycle_charging": {
@@ -801,17 +801,17 @@
     "served_kwh": 250437.2,
     "unmet_kwh": 173683.8,
     "critical_unmet_kwh": 12904.4,
-    "worst_group_service": 0.5091,
-    "jain_fairness": 0.9921,
+    "worst_group_service": 0.5418,
+    "jain_fairness": 0.9969,
     "battery_throughput_kwh": 96686.9,
     "co2_kg": 93284.9,
     "service_by_group": {
-     "feeder-a": 0.6783,
-     "feeder-b": 0.6233,
-     "feeder-c": 0.6249,
-     "feeder-d": 0.5646,
-     "feeder-e": 0.5854,
-     "feeder-f": 0.5091
+     "feeder-a": 0.6472,
+     "feeder-b": 0.5954,
+     "feeder-c": 0.6104,
+     "feeder-d": 0.5658,
+     "feeder-e": 0.5958,
+     "feeder-f": 0.5418
     }
    },
    "greedy_rich_first": {
@@ -847,17 +847,17 @@
     "served_kwh": 258490.2,
     "unmet_kwh": 165630.7,
     "critical_unmet_kwh": 10914.56,
-    "worst_group_service": 0.5112,
-    "jain_fairness": 0.9903,
+    "worst_group_service": 0.5525,
+    "jain_fairness": 0.9961,
     "battery_throughput_kwh": 100938.3,
     "co2_kg": 93045.3,
     "service_by_group": {
-     "feeder-a": 0.7055,
-     "feeder-b": 0.649,
-     "feeder-c": 0.6526,
-     "feeder-d": 0.5871,
-     "feeder-e": 0.6018,
-     "feeder-f": 0.5112
+     "feeder-a": 0.6751,
+     "feeder-b": 0.6206,
+     "feeder-c": 0.6327,
+     "feeder-d": 0.5846,
+     "feeder-e": 0.6122,
+     "feeder-f": 0.5525
     }
    },
    "munawaba_no_debt": {
@@ -870,17 +870,17 @@
     "served_kwh": 258490.2,
     "unmet_kwh": 165630.7,
     "critical_unmet_kwh": 10914.56,
-    "worst_group_service": 0.5112,
-    "jain_fairness": 0.9903,
+    "worst_group_service": 0.5525,
+    "jain_fairness": 0.9961,
     "battery_throughput_kwh": 100938.3,
     "co2_kg": 93045.3,
     "service_by_group": {
-     "feeder-a": 0.7055,
-     "feeder-b": 0.649,
-     "feeder-c": 0.6526,
-     "feeder-d": 0.5871,
-     "feeder-e": 0.6018,
-     "feeder-f": 0.5112
+     "feeder-a": 0.6751,
+     "feeder-b": 0.6206,
+     "feeder-c": 0.6327,
+     "feeder-d": 0.5846,
+     "feeder-e": 0.6122,
+     "feeder-f": 0.5525
     }
    },
    "munawaba_no_mpc": {
@@ -893,17 +893,17 @@
     "served_kwh": 257265.5,
     "unmet_kwh": 166855.4,
     "critical_unmet_kwh": 11486.65,
-    "worst_group_service": 0.5594,
-    "jain_fairness": 0.9966,
+    "worst_group_service": 0.5809,
+    "jain_fairness": 0.9986,
     "battery_throughput_kwh": 57647.8,
     "co2_kg": 92916.7,
     "service_by_group": {
-     "feeder-a": 0.6763,
-     "feeder-b": 0.6182,
-     "feeder-c": 0.6209,
-     "feeder-d": 0.5895,
-     "feeder-e": 0.6026,
-     "feeder-f": 0.5594
+     "feeder-a": 0.653,
+     "feeder-b": 0.6021,
+     "feeder-c": 0.6137,
+     "feeder-d": 0.589,
+     "feeder-e": 0.6091,
+     "feeder-f": 0.5809
     }
    },
    "munawaba_no_lookahead": {
@@ -916,17 +916,17 @@
     "served_kwh": 252838.1,
     "unmet_kwh": 171282.9,
     "critical_unmet_kwh": 11951.14,
-    "worst_group_service": 0.5553,
-    "jain_fairness": 0.9973,
+    "worst_group_service": 0.5728,
+    "jain_fairness": 0.9988,
     "battery_throughput_kwh": 85046.5,
     "co2_kg": 93377.1,
     "service_by_group": {
-     "feeder-a": 0.6581,
-     "feeder-b": 0.5995,
-     "feeder-c": 0.609,
+     "feeder-a": 0.6367,
+     "feeder-b": 0.5884,
+     "feeder-c": 0.6036,
      "feeder-d": 0.5798,
-     "feeder-e": 0.5946,
-     "feeder-f": 0.5553
+     "feeder-e": 0.5998,
+     "feeder-f": 0.5728
     }
    }
   },
@@ -941,17 +941,17 @@
     "served_kwh": 249896.1,
     "unmet_kwh": 70272.9,
     "critical_unmet_kwh": 7219.26,
-    "worst_group_service": 0.7506,
-    "jain_fairness": 0.9993,
+    "worst_group_service": 0.7653,
+    "jain_fairness": 0.9997,
     "battery_throughput_kwh": 125220.5,
     "co2_kg": 92810.0,
     "service_by_group": {
-     "feeder-a": 0.8203,
-     "feeder-b": 0.7873,
-     "feeder-c": 0.7898,
-     "feeder-d": 0.7727,
-     "feeder-e": 0.7762,
-     "feeder-f": 0.7506
+     "feeder-a": 0.807,
+     "feeder-b": 0.7798,
+     "feeder-c": 0.7846,
+     "feeder-d": 0.772,
+     "feeder-e": 0.7795,
+     "feeder-f": 0.7653
     }
    },
    "load_following": {
@@ -964,17 +964,17 @@
     "served_kwh": 247490.8,
     "unmet_kwh": 72678.3,
     "critical_unmet_kwh": 8093.2,
-    "worst_group_service": 0.6954,
-    "jain_fairness": 0.9969,
+    "worst_group_service": 0.7313,
+    "jain_fairness": 0.9988,
     "battery_throughput_kwh": 68015.1,
     "co2_kg": 92693.7,
     "service_by_group": {
-     "feeder-a": 0.8291,
-     "feeder-b": 0.804,
-     "feeder-c": 0.8062,
-     "feeder-d": 0.7714,
-     "feeder-e": 0.7637,
-     "feeder-f": 0.6954
+     "feeder-a": 0.8156,
+     "feeder-b": 0.7916,
+     "feeder-c": 0.7883,
+     "feeder-d": 0.7616,
+     "feeder-e": 0.769,
+     "feeder-f": 0.7313
     }
    },
    "cycle_charging": {
@@ -987,17 +987,17 @@
     "served_kwh": 237747.7,
     "unmet_kwh": 82421.3,
     "critical_unmet_kwh": 10248.86,
-    "worst_group_service": 0.701,
-    "jain_fairness": 0.9987,
+    "worst_group_service": 0.7164,
+    "jain_fairness": 0.9995,
     "battery_throughput_kwh": 117350.1,
     "co2_kg": 93023.3,
     "service_by_group": {
-     "feeder-a": 0.786,
-     "feeder-b": 0.7563,
-     "feeder-c": 0.7587,
-     "feeder-d": 0.7255,
-     "feeder-e": 0.7418,
-     "feeder-f": 0.701
+     "feeder-a": 0.77,
+     "feeder-b": 0.7416,
+     "feeder-c": 0.7528,
+     "feeder-d": 0.7271,
+     "feeder-e": 0.7473,
+     "feeder-f": 0.7164
     }
    },
    "greedy_rich_first": {
@@ -1033,17 +1033,17 @@
     "served_kwh": 249896.1,
     "unmet_kwh": 70272.9,
     "critical_unmet_kwh": 7219.26,
-    "worst_group_service": 0.7156,
-    "jain_fairness": 0.9976,
+    "worst_group_service": 0.7432,
+    "jain_fairness": 0.9991,
     "battery_throughput_kwh": 125220.5,
     "co2_kg": 92810.0,
     "service_by_group": {
-     "feeder-a": 0.8376,
-     "feeder-b": 0.805,
-     "feeder-c": 0.8051,
-     "feeder-d": 0.7657,
-     "feeder-e": 0.7778,
-     "feeder-f": 0.7156
+     "feeder-a": 0.8184,
+     "feeder-b": 0.7865,
+     "feeder-c": 0.7952,
+     "feeder-d": 0.7654,
+     "feeder-e": 0.782,
+     "feeder-f": 0.7432
     }
    },
    "munawaba_no_debt": {
@@ -1056,17 +1056,17 @@
     "served_kwh": 249896.1,
     "unmet_kwh": 70272.9,
     "critical_unmet_kwh": 7219.26,
-    "worst_group_service": 0.7156,
-    "jain_fairness": 0.9976,
+    "worst_group_service": 0.7432,
+    "jain_fairness": 0.9991,
     "battery_throughput_kwh": 125220.5,
     "co2_kg": 92810.0,
     "service_by_group": {
-     "feeder-a": 0.8376,
-     "feeder-b": 0.805,
-     "feeder-c": 0.8051,
-     "feeder-d": 0.7657,
-     "feeder-e": 0.7778,
-     "feeder-f": 0.7156
+     "feeder-a": 0.8184,
+     "feeder-b": 0.7865,
+     "feeder-c": 0.7952,
+     "feeder-d": 0.7654,
+     "feeder-e": 0.782,
+     "feeder-f": 0.7432
     }
    },
    "munawaba_no_mpc": {
@@ -1079,17 +1079,17 @@
     "served_kwh": 247490.8,
     "unmet_kwh": 72678.3,
     "critical_unmet_kwh": 8093.2,
-    "worst_group_service": 0.7377,
-    "jain_fairness": 0.999,
+    "worst_group_service": 0.7557,
+    "jain_fairness": 0.9996,
     "battery_throughput_kwh": 68015.1,
     "co2_kg": 92693.7,
     "service_by_group": {
-     "feeder-a": 0.8158,
-     "feeder-b": 0.7918,
-     "feeder-c": 0.7846,
-     "feeder-d": 0.7648,
-     "feeder-e": 0.7659,
-     "feeder-f": 0.7377
+     "feeder-a": 0.8044,
+     "feeder-b": 0.7792,
+     "feeder-c": 0.7756,
+     "feeder-d": 0.7631,
+     "feeder-e": 0.7709,
+     "feeder-f": 0.7557
     }
    },
    "munawaba_no_lookahead": {
@@ -1102,17 +1102,17 @@
     "served_kwh": 242717.3,
     "unmet_kwh": 77451.7,
     "critical_unmet_kwh": 7594.59,
-    "worst_group_service": 0.7274,
-    "jain_fairness": 0.9991,
+    "worst_group_service": 0.7413,
+    "jain_fairness": 0.9996,
     "battery_throughput_kwh": 108381.5,
     "co2_kg": 92983.7,
     "service_by_group": {
-     "feeder-a": 0.8022,
-     "feeder-b": 0.7614,
-     "feeder-c": 0.7671,
-     "feeder-d": 0.7472,
-     "feeder-e": 0.7552,
-     "feeder-f": 0.7274
+     "feeder-a": 0.7869,
+     "feeder-b": 0.7538,
+     "feeder-c": 0.7625,
+     "feeder-d": 0.7471,
+     "feeder-e": 0.759,
+     "feeder-f": 0.7413
     }
    }
   }
@@ -1153,17 +1153,17 @@
   "fuel_1800": {
    "unmet": 98264.0,
    "critical": 11797.9,
-   "worst": 0.6529
+   "worst": 0.6693
   },
   "fuel_2800": {
    "unmet": 56553.3,
    "critical": 5852.15,
-   "worst": 0.7908
+   "worst": 0.8058
   },
   "fuel_3800": {
    "unmet": 16234.9,
    "critical": 1123.59,
-   "worst": 0.9302
+   "worst": 0.9401
   },
   "grid_0h": {
    "unmet": 116996.2,
@@ -1187,19 +1187,19 @@
    "litres": 207758,
    "unmet_kwh": 600535,
    "critical_unmet_kwh": 51134,
-   "mean_worst_feeder": 0.6944
+   "mean_worst_feeder": 0.7106
   },
   "load_following": {
    "litres": 207505,
    "unmet_kwh": 611683,
    "critical_unmet_kwh": 55588,
-   "mean_worst_feeder": 0.6354
+   "mean_worst_feeder": 0.6755
   },
   "cycle_charging": {
    "litres": 208286,
    "unmet_kwh": 664379,
    "critical_unmet_kwh": 66743,
-   "mean_worst_feeder": 0.6424
+   "mean_worst_feeder": 0.6639
   },
   "greedy_rich_first": {
    "litres": 207758,
@@ -1211,25 +1211,25 @@
    "litres": 207758,
    "unmet_kwh": 600535,
    "critical_unmet_kwh": 51134,
-   "mean_worst_feeder": 0.6534
+   "mean_worst_feeder": 0.6853
   },
   "munawaba_no_debt": {
    "litres": 207758,
    "unmet_kwh": 600535,
    "critical_unmet_kwh": 51134,
-   "mean_worst_feeder": 0.6534
+   "mean_worst_feeder": 0.6853
   },
   "munawaba_no_mpc": {
    "litres": 207505,
    "unmet_kwh": 611683,
    "critical_unmet_kwh": 55588,
-   "mean_worst_feeder": 0.6843
+   "mean_worst_feeder": 0.7034
   },
   "munawaba_no_lookahead": {
    "litres": 208119,
    "unmet_kwh": 640149,
    "critical_unmet_kwh": 55088,
-   "mean_worst_feeder": 0.676
+   "mean_worst_feeder": 0.6913
   }
  }
 }
