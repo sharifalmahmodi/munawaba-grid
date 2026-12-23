@@ -62,20 +62,24 @@ class Dispatcher:
             if self.strategy.startswith("munawaba") and self.strategy != "munawaba_no_debt":
                 w *= (1.0 + 2.5 * max(0.0, self.debt[g.id]))
             weights[g.id] = w
-        # water-filling: equal service ratio weighted, capped by want
-        active = [g for g in self.groups if wants[g.id] > 0]
-        while remaining > 1e-9 and active:
-            tw = sum(weights[g.id] for g in active)
-            progressed = False
-            for g in list(active):
-                share = remaining * weights[g.id] / tw
-                give = min(share, wants[g.id] - (served[g.id] - min(critical[g.id], demands[g.id])))
-                if give > 1e-9:
-                    served[g.id] += give; remaining -= give; progressed = True
-                if served[g.id] >= demands[g.id] - 1e-9:
-                    active.remove(g)
-            if not progressed:
-                break
+        # Exact weighted water-filling: find lambda so that
+        # sum(min(want_g, lambda * weight_g)) == remaining. Solving for
+        # lambda (instead of handing out shares from a shrinking pool in
+        # list order) makes allocation permutation-invariant: feeder order
+        # in the config can never decide who sits in darkness.
+        active = [g for g in self.groups if wants[g.id] > 0 and weights[g.id] > 0]
+        if active and remaining > 0:
+            lo, hi = 0.0, max(wants[g.id] / weights[g.id] for g in active)
+            for _ in range(80):  # bisection: monotone in lambda
+                mid = 0.5 * (lo + hi)
+                total = sum(min(wants[g.id], mid * weights[g.id]) for g in active)
+                if total < remaining:
+                    lo = mid
+                else:
+                    hi = mid
+            lam = 0.5 * (lo + hi)
+            for g in active:
+                served[g.id] += min(wants[g.id], lam * weights[g.id])
         return served
 
     def update_debt(self, demands, served):
