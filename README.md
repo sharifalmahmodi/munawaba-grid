@@ -9,8 +9,8 @@ fairness-debt ledger that remembers who was cut — من قُطع أمس يتق�
 Measured on real NASA POWER 2024 sun for six Arab cities (Sanaa, Aden, Taiz,
 Beirut, Baghdad, Gaza), identical assets and fuel: **MUNAWABA dispatch cuts
 unmet energy 1.8% and critical unmet 8.0% vs HOMER-style load-following,
-and lifts worst-feeder service from 63.5% to 69.4%** — and vs rich-first
-allocation, worst feeder +10.8 points at *identical* fuel. Fairness costs
+and lifts worst-feeder service from 67.6% to 71.1%** — and vs rich-first
+allocation, worst feeder +12.4 points at *identical* fuel. Fairness costs
 no diesel. Load is modeled and disclosed; critical unmet remains large
 under a tight fuel ration — Munawaba rations darkness fairly, it does not
 abolish it. No pilot, users or revenue are claimed yet.
@@ -18,6 +18,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Neighborhood year](docs/screenshots/01-neighborhood-year.png)
 ![Six cities](docs/screenshots/02-six-cities.png)
 ![Arabic operator sheet](docs/screenshots/03-arabic-sheet.png)
+![Order-blind allocation audit](docs/screenshots/04-order-blind-allocation.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -47,6 +48,13 @@ docker compose up                                               # API + worker
   no-MPC and no-lookahead are each measurably worse; an efficient-block
   diesel design was implemented, lost to load-following, and replaced —
   documented, not hidden. See [docs/algorithms.md](docs/algorithms.md).
+- **Order-blind allocation (0.2.0):** the pre-0.2.0 handout shared scarce
+  energy from a shrinking pool in feeder-list order — equal feeders got
+  7.52 vs 3.02 kW purely by config order (max/min 2.49×). Allocation is
+  now exact weighted water-filling (solve for λ), verified identical
+  under all 720 feeder permutations; six-city worst feeder rose
+  69.4% → 71.1% at identical fuel/unmet. Audit:
+  `scripts/fairness_benchmark.py`, `docs/fairness-allocation.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
