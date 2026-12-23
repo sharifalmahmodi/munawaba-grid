@@ -140,3 +140,29 @@ def test_backup_and_migration(tmp_path):
     st = Store(str(tmp_path / "t.db")); st.create_site("x", "aden", 0, 0, {})
     dest = st.backup(str(tmp_path / "b.db"))
     assert Store(dest).stats()["sites"] == 1
+
+def test_allocation_permutation_invariant():
+    # Regression (0.2.0): shares used to be handed out from a shrinking
+    # pool in list order, so equal feeders got 7.52 vs 3.02 kW purely by
+    # config order. Exact water-filling must be order-blind.
+    import itertools
+    groups = [Group(f"g{i}", 10, 10) for i in range(6)]
+    dem = {g.id: 10.0 for g in groups}; crit = {g.id: 0.0 for g in groups}
+    base = Dispatcher(groups, Assets(), Tariff()).allocate(30, dem, crit)
+    assert all(abs(v - 5.0) < 1e-9 for v in base.values())
+    for perm in itertools.permutations(groups):
+        r = Dispatcher(list(perm), Assets(), Tariff()).allocate(30, dem, crit)
+        assert all(abs(r[k] - base[k]) < 1e-9 for k in base)
+
+def test_allocation_exact_weighted_waterfilling():
+    g = [Group("small", 10, 5, vulnerability=1.4),
+         Group("big", 10, 15, vulnerability=0.8)]
+    r = Dispatcher(g, Assets(), Tariff()).allocate(
+        10, {"small": 10, "big": 10}, {"small": 0, "big": 0})
+    assert abs(r["small"] - 3.684210526315789) < 1e-9
+    assert abs(sum(r.values()) - 10) < 1e-9
+    # capped group gets exactly its want, remainder re-splits evenly
+    g4 = [Group(x, 10, 10) for x in "abc"]
+    r4 = Dispatcher(g4, Assets(), Tariff()).allocate(
+        25, {"a": 2, "b": 20, "c": 20}, {"a": 0, "b": 0, "c": 0})
+    assert r4 == {"a": 2, "b": 11.5, "c": 11.5}
