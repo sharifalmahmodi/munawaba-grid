@@ -1,0 +1,49 @@
+{
+ "zero_vulnerability_allocate_15kw": {
+  "served": {
+   "a": 7.5,
+   "b": 7.5
+  },
+  "wasted_kw": 0.0,
+  "pre_0_3_0_wasted_kw": 5.0
+ },
+ "refusals": {
+  "negative_ghi": "ghi[0]=-50.0 outside physical range [0.0, 2000.0]",
+  "negative_grid": "grid_kw_series[0]=-20.0 outside physical range [0.0, None]",
+  "nan_ghi": "ghi[0] must be a finite number, got nan",
+  "temp_fill_-999": "temp[0]=-999.0 outside physical range [-60.0, 60.0]",
+  "length_mismatch": "series length mismatch: ghi has 720 hours, temp has 24",
+  "empty_series": "ghi/temp/grid series must not be empty",
+  "duplicate_feeder_ids": "duplicate feeder ids: ['a', 'a']",
+  "unknown_strategy": "unknown strategy 'munawba'; expected one of ('munawaba', 'load_following', 'cycle_charging', 'greedy_rich_first', 'proportional_static', 'munawaba_no_debt', 'munawaba_no_mpc', 'munawaba_no_lookahead')",
+  "bad_start_hour": "start_hour must be an integer in [0, 23], got 24",
+  "negative_vulnerability": "group a.vulnerability must be >= 0, got -1.0"
+ },
+ "start_hour_alignment": {
+  "demand_kw_at_row0_start18": 44.574,
+  "demand_kw_at_row0_start0": 13.11,
+  "real_data_30day_windows": {
+   "non_midnight_starts": 138,
+   "median_unmet_error_pct": 3.92,
+   "max_unmet_error_pct": 12.98,
+   "median_critical_error_pct": 3.78,
+   "max_critical_error_pct": 34.97,
+   "preregistered_median_bar_5pct_tripped": false
+  }
+ },
+ "clean_input_unchanged": {
+  "demand_kwh": 25831.7,
+  "unmet_kwh": 5504.7,
+  "critical_unmet_kwh": 584.72
+ },
+ "real_data_clean_30day": {
+  "demand_kwh": 25355.4,
+  "unmet_kwh": 3577.8,
+  "critical_unmet_kwh": 388.21
+ },
+ "real_data_pre_0_3_0_corruption": {
+  "neg_ghi_offset_-50_unmet_kwh": 4461.4,
+  "neg_ghi_offset_-50_critical_kwh": 511.09,
+  "note": "measured pre-fix on Sanaa 2024 rows 2400:3120; now refused"
+ }
+}

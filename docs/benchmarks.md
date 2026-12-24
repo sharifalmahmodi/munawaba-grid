@@ -41,6 +41,20 @@ this ration — the system rations darkness fairly; it does not abolish it.
 Load test: telemetry ingest ~135k rows/s batched, billing API ~757 calls/s
 (single process, this VM).
 
+## Plan-input contract audit (0.3.0)
+Impossible inputs silently rewrote plans: on real NASA POWER Sanaa 2024
+(30-day window, clean unmet 3,577.8 / critical 388.21 kWh) a −50 W/m² GHI
+offset gave unmet 4,461.4 (+24.7%) / critical 511.09 (+31.6%), a −999
+temperature fill inflated demand 6.5× (worst feeder 13.9%), NaN/negative
+grid distorted results, mismatched lengths crashed bare, duplicate feeder
+ids collapsed, and zero vulnerability stranded 5 of 15 kW allocatable.
+The demand profile also assumed midnight starts: over 138 non-midnight
+30-day starts in six cities, median unmet error 3.92%, max critical error
+34.97% (the pre-registered median ≥5% bar did not trip). 0.3.0 refuses
+each impossible input by name, treats zero weight as neutral, and adds
+`start_hour`; clean six-city totals above are bit-identical. Reproduce:
+`scripts/input_contract_benchmark.py` → `docs/input-contract.json`.
+
 ## Order-blind allocation audit (0.2.0)
 Pre-0.2.0 allocation handed shares from a shrinking pool in feeder-list
 order: six equal feeders under scarcity received 7.52/6.27/5.22/4.35/
