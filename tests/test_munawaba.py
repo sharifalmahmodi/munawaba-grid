@@ -166,3 +166,52 @@ def test_allocation_exact_weighted_waterfilling():
     r4 = Dispatcher(g4, Assets(), Tariff()).allocate(
         25, {"a": 2, "b": 20, "c": 20}, {"a": 0, "b": 0, "c": 0})
     assert r4 == {"a": 2, "b": 11.5, "c": 11.5}
+
+def test_input_contract_refuses_impossible_series():
+    # Regression (0.3.0): impossible inputs silently rewrote the plan
+    # (negative GHI/grid, NaN, -999 fill), crashed bare (length mismatch,
+    # empty), or collapsed (duplicate feeder ids, unknown strategy).
+    from munawaba.dispatch import InputContractError
+    ghi, temp = series(30); grid = grid_series(len(ghi))
+    bad = [
+        ([v - 50 for v in ghi], temp, grid, {}),
+        (ghi, temp, [v - 20 for v in grid], {}),
+        ([float("nan")] + ghi[1:], temp, grid, {}),
+        (ghi, [-999.0] * len(temp), grid, {}),
+        (ghi, temp[:24], grid, {}),
+        ([], [], [], {}),
+        (ghi, temp, grid, {"strategy": "munawba"}),
+        (ghi, temp, grid, {"start_hour": 24}),
+        (ghi, temp, grid, {"start_hour": 18.5}),
+    ]
+    for g, t, gr, kw in bad:
+        with pytest.raises(InputContractError):
+            simulate(default_groups(), Assets(), Tariff(), g, t, gr, **kw)
+    with pytest.raises(InputContractError):
+        simulate([Group("a", 10, 10), Group("a", 10, 10)], Assets(), Tariff(),
+                 ghi, temp, grid)
+    with pytest.raises(InputContractError):
+        simulate([Group("a", 10, 10, vulnerability=-1)], Assets(), Tariff(),
+                 ghi, temp, grid)
+
+def test_zero_vulnerability_never_strands_energy():
+    # Regression (0.3.0): weight 0 excluded the feeder and wasted 5/15 kW.
+    groups = [Group("a", 10, 10, vulnerability=0), Group("b", 10, 10, vulnerability=1)]
+    served = Dispatcher(groups, Assets(), Tariff()).allocate(
+        15, {"a": 10, "b": 10}, {"a": 0, "b": 0})
+    assert abs(sum(served.values()) - 15) < 1e-9 and served["a"] > 0
+
+def test_start_hour_aligns_evening_peak():
+    # A plan starting 18:00 must see evening demand in row 0, not the
+    # midnight trough; start_hour=0 is the pre-0.3.0 behaviour.
+    ghi, temp = series(2); grid = [0.0] * len(ghi)
+    evening = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(),
+                       ghi[18:42], temp[18:42], grid[:24], "munawaba",
+                       fuel_refill_monthly=2800, start_hour=18)
+    midnight = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(),
+                        ghi[18:42], temp[18:42], grid[:24], "munawaba",
+                        fuel_refill_monthly=2800, start_hour=0)
+    assert evening.unmet_kwh != midnight.unmet_kwh  # same full-day demand, different coincidence with sun
+    one_e = simulate(default_groups(), Assets(), Tariff(), [0.0], [25.0], [0.0], start_hour=18)
+    one_m = simulate(default_groups(), Assets(), Tariff(), [0.0], [25.0], [0.0], start_hour=0)
+    assert one_e.demand_kwh > 2.5 * one_m.demand_kwh  # evening peak vs midnight trough
