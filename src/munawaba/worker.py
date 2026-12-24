@@ -18,11 +18,13 @@ def run_once(store) -> dict | None:
                             critical_kw=f["critical_kw"], vulnerability=f["vulnerability"])
                       for f in feeders]
             tele = store.telemetry(site_id)
-            ghi = [r["ghi"] or 0 for r in tele]; temp = [r["temp"] or 25 for r in tele]
-            grid = [r["grid_kw"] or 0 for r in tele]
+            ghi = [0 if r["ghi"] is None else r["ghi"] for r in tele]
+            temp = [25 if r["temp"] is None else r["temp"] for r in tele]  # 0C is a measurement
+            grid = [0 if r["grid_kw"] is None else r["grid_kw"] for r in tele]
             assets = Assets(**payload.get("assets", {}))
             result = simulate(groups, assets, Tariff(), ghi, temp, grid, "munawaba",
-                              fuel_refill_monthly=payload.get("fuel_monthly"))
+                              fuel_refill_monthly=payload.get("fuel_monthly"),
+                              start_hour=payload.get("start_hour", 0))
             out = result.as_dict()
             if result.critical_unmet_kwh > 0:
                 store.alert(site_id, "critical",

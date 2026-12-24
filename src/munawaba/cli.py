@@ -29,6 +29,8 @@ def main(argv=None):
     p = sub.add_parser("simulate"); p.add_argument("--data", required=True)
     p.add_argument("--fuel-monthly", type=float, default=2800)
     p.add_argument("--strategies", default="munawaba,load_following,cycle_charging,greedy_rich_first")
+    p.add_argument("--start-hour", type=int, default=0,
+                   help="local hour of the first data row (default 0 = midnight)")
     p.add_argument("--sheet", action="store_true")
     p = sub.add_parser("bill"); p.add_argument("--amps", type=float, default=5)
     p.add_argument("--kwh", type=float, default=150)
@@ -61,14 +63,16 @@ def main(argv=None):
         groups = default_groups(); results = {}
         for s in args.strategies.split(","):
             r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
-                         ghi, temp, grid, s, fuel_refill_monthly=args.fuel_monthly)
+                         ghi, temp, grid, s, fuel_refill_monthly=args.fuel_monthly,
+                         start_hour=args.start_hour)
             results[s] = r.as_dict()
             print(f"{s:22s} litres={r.diesel_litres:9.0f} unmet={r.unmet_kwh:9.0f} "
                   f"critical_unmet={r.critical_unmet_kwh:8.0f} worst_feeder={r.worst_group_service:.1%} "
                   f"jain={r.jain_fairness:.3f} starts={r.diesel_starts}")
         if args.sheet:
             r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
-                         ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly)
+                         ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly,
+                         start_hour=args.start_hour)
             print("\n" + arabic_sheet(r, groups, Tariff()))
     elif args.cmd == "bill":
         print(json.dumps(monthly_bill(args.amps, args.kwh, Tariff()), indent=1))

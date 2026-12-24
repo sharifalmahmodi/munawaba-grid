@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from . import __version__
 from .domain import Assets, Group, Tariff, default_groups
-from .dispatch import simulate, grid_series, STRATEGIES
+from .dispatch import simulate, grid_series, STRATEGIES, InputContractError
 from .billing import monthly_bill
 from .solar import forecast_next_day
 from .worker import drain
@@ -95,10 +95,14 @@ def make_handler(store):
                 ghi, temp = body["ghi"], body["temp"]
                 grid = body.get("grid") or grid_series(len(ghi))
                 groups = default_groups()
-                out = {s: simulate(groups, Assets(fuel_litres=body.get("fuel_monthly", 2800)),
-                                   Tariff(), ghi, temp, grid, s,
-                                   fuel_refill_monthly=body.get("fuel_monthly", 2800)).as_dict()
-                       for s in body.get("strategies", ["munawaba", "load_following"])}
+                try:
+                    out = {s: simulate(groups, Assets(fuel_litres=body.get("fuel_monthly", 2800)),
+                                       Tariff(), ghi, temp, grid, s,
+                                       fuel_refill_monthly=body.get("fuel_monthly", 2800),
+                                       start_hour=body.get("start_hour", 0)).as_dict()
+                           for s in body.get("strategies", ["munawaba", "load_following"])}
+                except InputContractError as e:
+                    return self._send(400, {"error": str(e)})
                 return self._send(200, out)
             return self._send(404, {"error": "not found"})
     return H

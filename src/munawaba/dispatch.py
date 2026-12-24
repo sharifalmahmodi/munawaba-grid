@@ -8,12 +8,83 @@ while diesel runs only in efficient blocks and critical loads are absolute.
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+import math
 from .domain import Assets, Group, Tariff, demand_kw, diesel_litres_per_hour
 from .solar import pv_kw
 
 STRATEGIES = ("munawaba", "load_following", "cycle_charging",
               "greedy_rich_first", "proportional_static",
               "munawaba_no_debt", "munawaba_no_mpc", "munawaba_no_lookahead")
+
+class InputContractError(ValueError):
+    """A plan input is impossible or ambiguous; refused by name (0.3.0)
+    instead of silently distorting who gets darkness."""
+
+def _finite(name, value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not math.isfinite(value):
+        raise InputContractError(f"{name} must be a finite number, got {value!r}")
+    return float(value)
+
+def _validate_series(name, series, lo, hi=None):
+    out = []
+    for i, v in enumerate(series):
+        v = _finite(f"{name}[{i}]", v)
+        if v < lo or (hi is not None and v > hi):
+            raise InputContractError(
+                f"{name}[{i}]={v} outside physical range [{lo}, {hi}]")
+        out.append(v)
+    return out
+
+def validate_plan_inputs(groups, assets, ghi, temp, grid_kw_series,
+                         strategy, forecast_ghi, start_hour):
+    """0.3.0 plan-input contract. Before it, a -50 W/m2 sensor offset on
+    real Sanaa data raised unmet +24.7% and critical unmet +31.6% with no
+    warning, a -999 temperature fill value inflated demand 6.5x, NaN and
+    negative grid silently rewrote the plan, mismatched lengths crashed
+    with a bare IndexError, and duplicate feeder ids collapsed in dicts."""
+    if strategy not in STRATEGIES:
+        raise InputContractError(f"unknown strategy {strategy!r}; expected one of {STRATEGIES}")
+    if isinstance(start_hour, bool) or not isinstance(start_hour, int) \
+            or not 0 <= start_hour <= 23:
+        raise InputContractError(
+            f"start_hour must be an integer in [0, 23], got {start_hour!r}")
+    if not groups:
+        raise InputContractError("groups must not be empty")
+    ids = [g.id for g in groups]
+    if len(set(ids)) != len(ids):
+        raise InputContractError(f"duplicate feeder ids: {sorted(ids)}")
+    for g in groups:
+        for name in ("subscribers", "ampere_tier", "critical_kw", "vulnerability"):
+            v = _finite(f"group {g.id}.{name}", getattr(g, name))
+            if v < 0:
+                raise InputContractError(f"group {g.id}.{name} must be >= 0, got {v}")
+    for name in ("pv_kwp", "battery_kw", "diesel_kw", "fuel_litres", "grid_kw"):
+        if _finite(f"assets.{name}", getattr(assets, name)) < 0:
+            raise InputContractError(f"assets.{name} must be >= 0")
+    if _finite("assets.battery_kwh", assets.battery_kwh) <= 0:
+        raise InputContractError("assets.battery_kwh must be > 0")
+    for name in ("charge_eff", "discharge_eff"):
+        if not 0 < _finite(f"assets.{name}", getattr(assets, name)) <= 1:
+            raise InputContractError(f"assets.{name} must be in (0, 1]")
+    if not 0 <= assets.soc_min < assets.soc_max <= 1:
+        raise InputContractError("assets soc_min/soc_max must satisfy 0 <= min < max <= 1")
+    n = len(ghi)
+    if n == 0:
+        raise InputContractError("ghi/temp/grid series must not be empty")
+    for name, series in (("temp", temp), ("grid_kw_series", grid_kw_series)):
+        if len(series) != n:
+            raise InputContractError(
+                f"series length mismatch: ghi has {n} hours, {name} has {len(series)}")
+    ghi = _validate_series("ghi", ghi, 0.0, 2000.0)
+    temp = _validate_series("temp", temp, -60.0, 60.0)
+    grid_kw_series = _validate_series("grid_kw_series", grid_kw_series, 0.0)
+    if forecast_ghi is not None:
+        if len(forecast_ghi) != n:
+            raise InputContractError(
+                f"series length mismatch: ghi has {n} hours, forecast_ghi has {len(forecast_ghi)}")
+        forecast_ghi = _validate_series("forecast_ghi", forecast_ghi, 0.0, 2000.0)
+    return ghi, temp, grid_kw_series, forecast_ghi
 
 @dataclass
 class HourResult:
@@ -58,7 +129,18 @@ class Dispatcher:
         # entitlement weights, corrected by fairness debt + vulnerability
         weights = {}
         for g in self.groups:
-            w = g.entitlement_kw * g.vulnerability
+            if g.vulnerability < 0:
+                raise InputContractError(
+                    f"group {g.id}.vulnerability must be >= 0, got {g.vulnerability}")
+            # vulnerability 0 is a missing-value encoding, not "deserves
+            # darkness": treat as neutral 1.0. Before 0.3.0 a zero weight
+            # excluded the feeder from water-filling and left allocatable
+            # kW unserved while it wanted energy (5 of 15 kW wasted in the
+            # audit scenario). A zero-entitlement feeder that still wants
+            # energy claims by its want, so energy is never stranded.
+            w = g.entitlement_kw * (g.vulnerability or 1.0)
+            if w == 0 and wants[g.id] > 0:
+                w = wants[g.id]
             if self.strategy.startswith("munawaba") and self.strategy != "munawaba_no_debt":
                 w *= (1.0 + 2.5 * max(0.0, self.debt[g.id]))
             weights[g.id] = w
@@ -206,14 +288,24 @@ class Dispatcher:
                           diesel_kw, litres, self.soc, pv, grid, crit_unmet), demands
 
 def simulate(groups, assets, tariff, ghi, temp, grid_kw_series, strategy="munawaba",
-             forecast_ghi=None, fuel_refill_monthly=None) -> SimResult:
-    """Hourly digital twin over real irradiance/temperature series."""
+             forecast_ghi=None, fuel_refill_monthly=None, start_hour=0) -> SimResult:
+    """Hourly digital twin over real irradiance/temperature series.
+
+    start_hour is the local hour of the first row (0.3.0). Before it the
+    evening-peaking demand profile was indexed by row number, silently
+    assuming every series starts at midnight: a plan starting at 18:00 put
+    the demand peak at solar noon (30-day windows, six cities: median
+    unmet error 3.9%, max critical-unmet error 35.0%). Default 0
+    reproduces pre-0.3.0 results exactly."""
+    ghi, temp, grid_kw_series, forecast_ghi = validate_plan_inputs(
+        groups, assets, ghi, temp, grid_kw_series, strategy, forecast_ghi,
+        start_hour)
     d = Dispatcher(groups, assets, tariff, strategy)
     if fuel_refill_monthly: d.fuel_budget_period = fuel_refill_monthly
     fg = forecast_ghi if forecast_ghi is not None else ghi
     tot = dict(litres=0.0, demand=0.0, served=0.0, crit_unmet=0.0, grid_kwh=0.0)
     served_g = {g.id: 0.0 for g in groups}; demand_g = {g.id: 0.0 for g in groups}
-    dem_series = [sum(demand_kw(g, j, temp[j]) + g.critical_kw for g in groups)
+    dem_series = [sum(demand_kw(g, start_hour + j, temp[j]) + g.critical_kw for g in groups)
                   for j in range(len(ghi))]
     pv_series = [pv_kw(fg[j], assets.pv_kwp, assets.pv_derate, temp[j]) for j in range(len(ghi))]
     for i in range(len(ghi)):
@@ -225,7 +317,7 @@ def simulate(groups, assets, tariff, ghi, temp, grid_kw_series, strategy="munawa
                        for j in range(i, min(len(ghi), i + 24)))
         fc = [(dem_series[j], pv_series[j], grid_kw_series[j])
               for j in range(i, min(len(ghi), i + 24))]
-        r, demands = d.step(i, ghi[i], temp[i], grid_kw_series[i], look_def,
+        r, demands = d.step(start_hour + i, ghi[i], temp[i], grid_kw_series[i], look_def,
                             forecast=fc[:1] if strategy=='munawaba_no_lookahead' else fc)
         tot["litres"] += r.litres; tot["crit_unmet"] += r.critical_unmet
         tot["grid_kwh"] += min(r.grid, sum(r.served.values()))
