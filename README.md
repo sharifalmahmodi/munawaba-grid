@@ -19,6 +19,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Six cities](docs/screenshots/02-six-cities.png)
 ![Arabic operator sheet](docs/screenshots/03-arabic-sheet.png)
 ![Order-blind allocation audit](docs/screenshots/04-order-blind-allocation.png)
+![Plan-input contract audit](docs/screenshots/05-input-contract.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -55,6 +56,15 @@ docker compose up                                               # API + worker
   under all 720 feeder permutations; six-city worst feeder rose
   69.4% → 71.1% at identical fuel/unmet. Audit:
   `scripts/fairness_benchmark.py`, `docs/fairness-allocation.json`.
+- **Plan-input contract (0.3.0):** impossible inputs used to silently
+  rewrite the plan — a −50 W/m² GHI sensor offset on real Sanaa data raised
+  unmet +24.7% and critical unmet +31.6% with no warning, a −999 temperature
+  fill inflated demand 6.5×, a zero vulnerability weight stranded 5 of 15 kW
+  allocatable, and the demand profile assumed every series starts at
+  midnight. Now each is refused by name (`InputContractError`), zero weight
+  is neutral, and `start_hour` aligns the evening peak; clean-input
+  six-city headline is unchanged. Audit:
+  `scripts/input_contract_benchmark.py`, `docs/input-contract.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.

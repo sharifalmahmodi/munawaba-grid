@@ -1,4 +1,21 @@
 # Changelog
+## 0.3.0 — 2026-12-24
+- Plan-input contract: `simulate()` refuses impossible inputs by name
+  (`InputContractError`) — negative/NaN GHI, negative grid, temperature
+  outside [-60, 60] (a -999 fill value inflated demand 6.5x), mismatched
+  or empty series, duplicate feeder ids, unknown strategy, invalid
+  assets/groups. A -50 W/m2 GHI offset on real Sanaa 2024 data had raised
+  unmet +24.7% / critical +31.6% silently.
+- Zero vulnerability weight is neutral (1.0), never exclusion: it stranded
+  5 of 15 kW allocatable in the audit scenario; now 0 wasted. Negative
+  vulnerability refused.
+- `start_hour` aligns the evening-peaking demand profile when a series
+  does not start at midnight (API/worker/CLI threaded; default 0 =
+  pre-0.3.0 exactly). 138 non-midnight 30-day starts, six cities: median
+  unmet error 3.9%, max critical error 35.0% (pre-registered median >=5%
+  bar did not trip — stated plainly).
+- Worker: 0 C is a measurement, not missing. Clean six-city headline
+  unchanged (unmet 600,535 / critical 51,134); 21 tests.
 ## 0.2.0 — 2026-12-23
 - Order-blind allocation: exact weighted water-filling (solve for lambda)
   replaces shrinking-pool handout that gave equal feeders 7.52 vs 3.02 kW
