@@ -1,10 +1,10 @@
 """Background worker: plan jobs (MUNAWABA dispatch over stored telemetry),
 fuel-pacing alerts, monthly billing runs."""
 from __future__ import annotations
-import json
+import json, re
 from .domain import Assets, Group, Tariff
 from .dispatch import simulate, grid_series
-from .billing import monthly_bill, Ledger
+from .billing import monthly_bill, Ledger, BillingContractError, validate_tariff
 
 def run_once(store) -> dict | None:
     job = store.next_job()
@@ -33,17 +33,7 @@ def run_once(store) -> dict | None:
                 store.alert(site_id, "warning",
                             f"worst feeder service {result.worst_group_service:.0%}")
         elif job["kind"] == "billing":
-            tariff = Tariff(**payload.get("tariff", {}))
-            ledger = Ledger(); ledger.entries = store.ledger_entries()
-            bills = {}
-            for f in store.feeders(payload["site_id"]):
-                kwh = payload["kwh_by_feeder"][f["feeder_key"]]
-                per_sub = monthly_bill(f["ampere_tier"], kwh / f["subscribers"], tariff)
-                bills[f["feeder_key"]] = per_sub
-                entry = ledger.append("bill", f["feeder_key"], -per_sub["total"] * f["subscribers"],
-                                      f"monthly bill {f['subscribers']} subs")
-                store.ledger_append(entry)
-            out = {"bills": bills, "ledger_verified": ledger.verify()}
+            out = _run_billing(store, payload)
         else:
             raise ValueError(f"unknown job kind {job['kind']}")
         store.finish_job(job["id"], out)
@@ -59,3 +49,70 @@ def drain(store, max_jobs=100):
         if r is None: break
         done.append(r)
     return done
+
+
+_TARIFF_FIELDS = {"fixed_per_5a", "price_per_kwh", "diesel_price_per_litre",
+                  "grid_price_per_kwh", "lifeline_kwh_day"}
+
+def _run_billing(store, payload) -> dict:
+    """Monthly billing, exactly once per (site, period, feeder).
+
+    Full preflight before any ledger write: a bad payload bills nobody.
+    Already-billed feeders are skipped and reported; corrections are
+    explicit adjustment entries, never a silent rebill.
+    """
+    period = payload.get("period")
+    if not isinstance(period, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
+        raise BillingContractError(
+            f"period must be 'YYYY-MM' (billing is idempotent per period), got {period!r}")
+    site_id = payload.get("site_id")
+    if isinstance(site_id, bool) or not isinstance(site_id, int):
+        raise BillingContractError(f"site_id must be an integer, got {site_id!r}")
+    tariff_in = payload.get("tariff", {})
+    if not isinstance(tariff_in, dict) or set(tariff_in) - _TARIFF_FIELDS:
+        raise BillingContractError(
+            f"tariff keys must be within {sorted(_TARIFF_FIELDS)}, got {sorted(tariff_in) if isinstance(tariff_in, dict) else tariff_in!r}")
+    tariff = validate_tariff(Tariff(**tariff_in))
+    feeders = store.feeders(site_id)
+    if not feeders:
+        raise BillingContractError(f"site_id {site_id} has no feeders to bill")
+    kwh_by = payload.get("kwh_by_feeder")
+    if not isinstance(kwh_by, dict):
+        raise BillingContractError(f"kwh_by_feeder must be an object, got {kwh_by!r}")
+    keys = {f["feeder_key"] for f in feeders}
+    if set(kwh_by) != keys:
+        raise BillingContractError(
+            f"kwh_by_feeder must cover exactly the site feeders; "
+            f"missing={sorted(keys - set(kwh_by))} extra={sorted(set(kwh_by) - keys)}")
+    # preflight: compute every bill before writing anything
+    planned = []
+    for f in feeders:
+        subs = f["subscribers"]
+        if isinstance(subs, bool) or not isinstance(subs, int) or subs <= 0:
+            raise BillingContractError(
+                f"feeder {f['feeder_key']} subscribers must be a positive integer, got {subs!r}")
+        kwh = kwh_by[f["feeder_key"]]
+        per_sub = monthly_bill(f["ampere_tier"], _per_sub_kwh(f, kwh, subs), tariff)
+        planned.append((f, per_sub))
+    ledger = Ledger(); ledger.entries = store.ledger_entries()
+    bills, billed, skipped = {}, [], []
+    for f, per_sub in planned:
+        bills[f["feeder_key"]] = per_sub
+        key = f"billing:{site_id}:{period}:{f['feeder_key']}"
+        if store.ledger_has_key(key):
+            skipped.append(f["feeder_key"]); continue
+        entry = ledger.append("bill", f["feeder_key"],
+                              -per_sub["total"] * f["subscribers"],
+                              f"monthly bill {period} {f['subscribers']} subs")
+        if store.ledger_append(entry, idempotency_key=key):
+            billed.append(f["feeder_key"])
+        else:  # lost a race with a concurrent billing run
+            ledger.entries.pop(); skipped.append(f["feeder_key"])
+    return {"period": period, "bills": bills, "billed": billed,
+            "skipped_already_billed": skipped, "ledger_verified": ledger.verify()}
+
+def _per_sub_kwh(feeder, kwh, subs):
+    if isinstance(kwh, bool) or not isinstance(kwh, (int, float)):
+        raise BillingContractError(
+            f"kwh_by_feeder[{feeder['feeder_key']!r}] must be a number, got {kwh!r}")
+    return kwh / subs  # finiteness/sign checked by monthly_bill on the per-sub value

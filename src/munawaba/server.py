@@ -7,7 +7,7 @@ from urllib.parse import urlparse, parse_qs
 from . import __version__
 from .domain import Assets, Group, Tariff, default_groups
 from .dispatch import simulate, grid_series, STRATEGIES, InputContractError
-from .billing import monthly_bill
+from .billing import monthly_bill, BillingContractError
 from .solar import forecast_next_day
 from .worker import drain
 
@@ -88,7 +88,10 @@ def make_handler(store):
             if p == "/api/worker/drain":
                 return self._send(200, {"processed": len(drain(store))})
             if p == "/api/bill":
-                return self._send(200, monthly_bill(body["ampere_tier"], body["kwh"], Tariff()))
+                try:
+                    return self._send(200, monthly_bill(body.get("ampere_tier"), body.get("kwh"), Tariff()))
+                except BillingContractError as e:
+                    return self._send(400, {"error": str(e)})
             if p == "/api/forecast":
                 return self._send(200, {"ghi_next_day": forecast_next_day(body["ghi_hist"])})
             if p == "/api/simulate":

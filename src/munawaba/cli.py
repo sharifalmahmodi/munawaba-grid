@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse, json, sys
 from .domain import Assets, Tariff, default_groups
 from .dispatch import simulate, grid_series, STRATEGIES
-from .billing import monthly_bill
+from .billing import monthly_bill, BillingContractError
 from .report import arabic_sheet
 from .store import Store
 from .worker import drain
@@ -75,7 +75,10 @@ def main(argv=None):
                          start_hour=args.start_hour)
             print("\n" + arabic_sheet(r, groups, Tariff()))
     elif args.cmd == "bill":
-        print(json.dumps(monthly_bill(args.amps, args.kwh, Tariff()), indent=1))
+        try:
+            print(json.dumps(monthly_bill(args.amps, args.kwh, Tariff()), indent=1))
+        except BillingContractError as e:
+            print(json.dumps({"error": str(e)})); sys.exit(3)
     elif args.cmd == "serve":
         print(f"Munawaba console on http://{args.host}:{args.port} (Arabic RTL)")
         serve(Store(args.db), args.host, args.port)

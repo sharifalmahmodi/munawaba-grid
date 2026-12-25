@@ -3,7 +3,7 @@ jobs queue, plans, ledger, alerts, audit. Schema-versioned with migration."""
 from __future__ import annotations
 import hashlib, hmac, json, os, secrets, sqlite3, time
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DDL = """
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS operators(id INTEGER PRIMARY KEY, name TEXT UNIQUE,
@@ -37,9 +37,17 @@ class Store:
         self.migrate()
     def migrate(self):
         self.db.executescript(DDL)
+        # v3: ledger idempotency keys (billing exactly-once per site/period/feeder)
+        cols = [r[1] for r in self.db.execute("PRAGMA table_info(ledger)")]
+        if "idempotency_key" not in cols:
+            self.db.execute("ALTER TABLE ledger ADD COLUMN idempotency_key TEXT")
+        self.db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ledger_idem "
+                        "ON ledger(idempotency_key) WHERE idempotency_key IS NOT NULL")
         row = self.db.execute("SELECT v FROM meta WHERE k='schema'").fetchone()
         if not row:
             self.db.execute("INSERT INTO meta VALUES('schema',?)", (str(SCHEMA_VERSION),))
+        elif int(row[0]) < SCHEMA_VERSION:
+            self.db.execute("UPDATE meta SET v=? WHERE k='schema'", (str(SCHEMA_VERSION),))
         self.db.commit()
     # operators / auth
     def create_operator(self, name, password, role="operator"):
@@ -99,10 +107,18 @@ class Store:
         row = self.db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return dict(row) if row else None
     # ledger / alerts / audit
-    def ledger_append(self, entry):
-        self.db.execute("INSERT INTO ledger(seq,kind,account,amount,note,prev,hash) VALUES(?,?,?,?,?,?,?)",
-            (entry["seq"], entry["kind"], entry["account"], entry["amount"],
-             entry["note"], entry["prev"], entry["hash"])); self.db.commit()
+    def ledger_has_key(self, idempotency_key):
+        return self.db.execute("SELECT 1 FROM ledger WHERE idempotency_key=?",
+                               (idempotency_key,)).fetchone() is not None
+    def ledger_append(self, entry, idempotency_key=None):
+        """Append one entry; returns False (no write) if the idempotency key exists."""
+        try:
+            self.db.execute("INSERT INTO ledger(seq,kind,account,amount,note,prev,hash,idempotency_key) VALUES(?,?,?,?,?,?,?,?)",
+                (entry["seq"], entry["kind"], entry["account"], entry["amount"],
+                 entry["note"], entry["prev"], entry["hash"], idempotency_key))
+        except sqlite3.IntegrityError:
+            self.db.rollback(); return False
+        self.db.commit(); return True
     def ledger_entries(self):
         return [dict(r) for r in self.db.execute("SELECT * FROM ledger ORDER BY seq")]
     def alert(self, site_id, level, message):
