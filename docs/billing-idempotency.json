@@ -1,0 +1,80 @@
+{
+ "duplicate": {
+  "single_run_total": 10700.48,
+  "legacy_duplicate_total": 21400.96,
+  "fixed_duplicate_total": 10700.48,
+  "fixed_first_status": "done",
+  "fixed_retry_status": "done",
+  "fixed_retry_skipped": [
+   "feeder-a",
+   "feeder-b",
+   "feeder-c",
+   "feeder-d",
+   "feeder-e",
+   "feeder-f"
+  ]
+ },
+ "partial_retry": {
+  "legacy_entries_after_failure": 5,
+  "legacy_total_after_retry": 19574.56,
+  "fixed_status_on_partial": "failed",
+  "fixed_entries_after_failure": 0,
+  "fixed_total_after_retry": 10700.48,
+  "fixed_retry_status": "done"
+ },
+ "invalid": [
+  {
+   "case": "negative kwh",
+   "outcome": "refused: BillingContractError: kwh_used must be >= 0, got -150"
+  },
+  {
+   "case": "NaN kwh",
+   "outcome": "refused: BillingContractError: kwh_used must be a finite number, got nan"
+  },
+  {
+   "case": "negative tier",
+   "outcome": "refused: BillingContractError: ampere_tier must be > 0, got -5"
+  },
+  {
+   "case": "bool kwh",
+   "outcome": "refused: BillingContractError: kwh_used must be a finite number, got True"
+  },
+  {
+   "case": "missing period",
+   "outcome": "failed",
+   "error": "period must be 'YYYY-MM' (billing is idempotent per period), got None",
+   "ledger_entries": 0
+  },
+  {
+   "case": "bad period format",
+   "outcome": "failed",
+   "error": "period must be 'YYYY-MM' (billing is idempotent per period), got 'Dec 2026'",
+   "ledger_entries": 0
+  },
+  {
+   "case": "extra feeder kwh",
+   "outcome": "failed",
+   "error": "kwh_by_feeder must cover exactly the site feeders; missing=[] extra=['feeder-z']",
+   "ledger_entries": 0
+  },
+  {
+   "case": "negative kwh feeder",
+   "outcome": "failed",
+   "error": "kwh_used must be >= 0, got -0.20833333333333334",
+   "ledger_entries": 0
+  },
+  {
+   "case": "unknown tariff key",
+   "outcome": "failed",
+   "error": "tariff keys must be within ['diesel_price_per_litre', 'fixed_per_5a', 'grid_price_per_kwh', 'lifeline_kwh_day', 'price_per_kwh'], got ['price_per_kwh_typo']",
+   "ledger_entries": 0
+  }
+ ],
+ "clean_control_bill_5a_150kwh": {
+  "fixed": 4.3,
+  "usage": 81.0,
+  "total": 85.3,
+  "kwh": 150.0,
+  "ampere_tier": 5.0
+ }
+}

@@ -11,3 +11,5 @@ munawaba backup --db munawaba.db --dest backup.db
 API: GET /health /metrics /api/stats /api/sites /api/alerts /api/ledger /api/jobs/{id};
 POST /api/sites /api/feeders /api/telemetry /api/jobs /api/worker/drain /api/bill
 /api/forecast /api/simulate (accepts start_hour; impossible inputs -> 400). Bearer token required except /health, /metrics, console.
+
+Billing job payload: {"site_id", "period": "YYYY-MM", "kwh_by_feeder": {...}} — idempotent per (site, period, feeder); already-billed feeders are skipped and reported.
