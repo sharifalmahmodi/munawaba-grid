@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "munawaba-grid"
-version = "0.3.0"
+version = "0.4.0"
 description = "Fair operations platform for neighborhood generator and ampere-subscription microgrids: MUNAWABA dispatch (MPC energy layer + fairness-debt rotation), solar forecast, prepaid billing ledger, Arabic ops console, API, worker and SDK. Self-hosted, zero dependencies."
 readme = "README.md"
 license = { text = "MIT" }

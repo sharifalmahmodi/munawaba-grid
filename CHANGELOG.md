@@ -1,4 +1,17 @@
 # Changelog
+## 0.4.0 — 2026-12-25
+- Billing exactly-once: monthly billing jobs require `period` (YYYY-MM),
+  preflight the full payload before any ledger write, and carry a unique
+  idempotency key per (site, period, feeder) (store schema v3 migration).
+  Measured on the example neighborhood: a duplicate run had charged
+  21,400.96 instead of 10,700.48; a partial failure left 5 entries and the
+  retry totalled 19,574.56. Now duplicates skip-and-report, partial
+  payloads bill nobody. Audit: scripts/billing_idempotency_benchmark.py,
+  docs/billing-idempotency.json, screenshot 06.
+- Billing contract: negative/NaN/bool kWh, non-positive tier, unknown
+  tariff keys, missing/extra feeder kWh refused by name
+  (BillingContractError; API /api/bill 400, CLI bill exit 3). Clean bills
+  unchanged; dispatch headline unchanged (declared, not re-run). 24 tests.
 ## 0.3.0 — 2026-12-24
 - Plan-input contract: `simulate()` refuses impossible inputs by name
   (`InputContractError`) — negative/NaN GHI, negative grid, temperature

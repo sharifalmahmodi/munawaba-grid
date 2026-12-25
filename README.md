@@ -20,6 +20,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Arabic operator sheet](docs/screenshots/03-arabic-sheet.png)
 ![Order-blind allocation audit](docs/screenshots/04-order-blind-allocation.png)
 ![Plan-input contract audit](docs/screenshots/05-input-contract.png)
+![Billing idempotency audit](docs/screenshots/06-billing-idempotency.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -65,6 +66,18 @@ docker compose up                                               # API + worker
   is neutral, and `start_hour` aligns the evening peak; clean-input
   six-city headline is unchanged. Audit:
   `scripts/input_contract_benchmark.py`, `docs/input-contract.json`.
+- **Billing idempotency (0.4.0):** a retried or re-enqueued monthly billing
+  job used to charge every feeder twice (measured 10,700.48 → 21,400.96 on
+  the example neighborhood), and a mid-loop failure left 5 of 6 feeders
+  billed so the corrected retry double-charged them (19,574.56). Billing
+  now requires a `period` (`YYYY-MM`), preflights the whole payload before
+  any ledger write, and is exactly-once per (site, period, feeder) via a
+  unique idempotency key (schema v3); already-billed feeders are skipped
+  and reported, corrections are explicit adjustment entries. Negative/NaN
+  kWh and other impossible bills are refused by name
+  (`BillingContractError`, API 400, CLI exit 3). Clean bills and the
+  dispatch headline are unchanged. Audit:
+  `scripts/billing_idempotency_benchmark.py`, `docs/billing-idempotency.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
