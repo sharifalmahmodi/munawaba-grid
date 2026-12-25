@@ -102,7 +102,7 @@ def test_worker_plan_and_billing_jobs(tmp_path):
                               for i in range(len(ghi))])
     st.enqueue("plan", {"site_id": sid, "fuel_monthly": 2800,
                         "assets": {"fuel_litres": 2800}})
-    st.enqueue("billing", {"site_id": sid,
+    st.enqueue("billing", {"site_id": sid, "period": "2026-12",
                            "kwh_by_feeder": {g.id: 3000 for g in default_groups()}})
     done = drain(st)
     assert [d["status"] for d in done] == ["done", "done"]
@@ -215,3 +215,43 @@ def test_start_hour_aligns_evening_peak():
     one_e = simulate(default_groups(), Assets(), Tariff(), [0.0], [25.0], [0.0], start_hour=18)
     one_m = simulate(default_groups(), Assets(), Tariff(), [0.0], [25.0], [0.0], start_hour=0)
     assert one_e.demand_kwh > 2.5 * one_m.demand_kwh  # evening peak vs midnight trough
+
+
+def test_billing_idempotent_per_period(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 0, 0, {})
+    for g in default_groups():
+        st.add_feeder(sid, g.id, g.subscribers, g.ampere_tier, g.critical_kw, g.vulnerability)
+    payload = {"site_id": sid, "period": "2026-12",
+               "kwh_by_feeder": {g.id: 3000 for g in default_groups()}}
+    st.enqueue("billing", payload); first = drain(st)[0]
+    st.enqueue("billing", payload); retry = drain(st)[0]
+    assert first["result"]["billed"] == [g.id for g in default_groups()] or len(first["result"]["billed"]) == 6
+    assert retry["result"]["billed"] == []
+    assert len(retry["result"]["skipped_already_billed"]) == 6
+    assert st.stats()["ledger"] == 6  # charged once, not twice
+    # a different period bills again
+    st.enqueue("billing", {**payload, "period": "2027-01"})
+    assert len(drain(st)[0]["result"]["billed"]) == 6
+    assert st.stats()["ledger"] == 12
+
+def test_billing_preflight_bills_nobody_on_bad_payload(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 0, 0, {})
+    for g in default_groups():
+        st.add_feeder(sid, g.id, g.subscribers, g.ampere_tier, g.critical_kw, g.vulnerability)
+    kwh = {g.id: 3000 for g in default_groups()}; del kwh["feeder-f"]
+    st.enqueue("billing", {"site_id": sid, "period": "2026-12", "kwh_by_feeder": kwh})
+    r = drain(st)[0]
+    assert r["status"] == "failed" and "feeder-f" in r["error"]
+    assert st.stats()["ledger"] == 0  # no partial billing to double-charge on retry
+
+def test_billing_contract_refusals():
+    import pytest
+    from munawaba.billing import BillingContractError
+    for tier, kwh in [(-5, 150), (5, -150), (5, float("nan")), (5, True), (0, 150)]:
+        with pytest.raises(BillingContractError):
+            monthly_bill(tier, kwh, Tariff())
+    led = Ledger()
+    with pytest.raises(BillingContractError):
+        led.append("bill", "feeder-a", float("inf"))
