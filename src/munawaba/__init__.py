@@ -1,5 +1,5 @@
 """Munawaba — fair operations platform for ampere-subscription microgrids."""
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 from .domain import Assets, Group, Tariff, default_groups
 from .dispatch import simulate, STRATEGIES, InputContractError
 from .billing import monthly_bill, Ledger, BillingContractError

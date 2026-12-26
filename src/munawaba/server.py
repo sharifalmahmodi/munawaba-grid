@@ -23,12 +23,13 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 <div class="card"><h2>التنبيهات</h2><div id="alerts"></div></div>
 <script>
 const tok=localStorage.getItem('munawaba_token')||'';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function get(p){const r=await fetch(p,{headers:{Authorization:'Bearer '+tok}});return r.json()}
 (async()=>{document.getElementById('stats').textContent=JSON.stringify(await get('/api/stats'),null,1);
 const s=await get('/api/sites');document.getElementById('sites').innerHTML=
- '<table><tr><th>الموقع</th><th>المدينة</th></tr>'+s.map(x=>`<tr><td>${x.name}</td><td>${x.city}</td></tr>`).join('')+'</table>';
+ '<table><tr><th>الموقع</th><th>المدينة</th></tr>'+s.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.city)}</td></tr>`).join('')+'</table>';
 const a=await get('/api/alerts');document.getElementById('alerts').innerHTML=
- a.map(x=>`<p><span class="badge">${x.level}</span> ${x.message}</p>`).join('')||'لا تنبيهات';})();
+ a.map(x=>`<p><span class="badge">${esc(x.level)}</span> ${esc(x.message)}</p>`).join('')||'لا تنبيهات';})();
 </script></body></html>"""
 
 def make_handler(store):
@@ -38,7 +39,11 @@ def make_handler(store):
             data = body if isinstance(body, bytes) else (
                 body.encode() if ctype.startswith("text") else json.dumps(body).encode())
             self.send_response(code); self.send_header("Content-Type", ctype + "; charset=utf-8")
-            self.send_header("Content-Length", str(len(data))); self.end_headers()
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
             self.wfile.write(data)
         def _auth(self, write=False):
             op = store.auth_token(self.headers.get("Authorization", "").replace("Bearer ", ""))
@@ -46,24 +51,58 @@ def make_handler(store):
             if write and op["role"] == "viewer":
                 self._send(403, {"error": "viewer is read-only"}); return None
             return op
+        MAX_BODY = 5_000_000
         def _body(self):
-            n = int(self.headers.get("Content-Length", 0))
-            return json.loads(self.rfile.read(n) or b"{}")
+            """Parsed JSON object, or None after sending a named 4xx.
+            Oversized bodies are discarded without storing so the 413
+            actually reaches the client; malformed/non-object JSON is a
+            400 naming the problem, never a dropped connection."""
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                self._send(400, {"error": "Content-Length must be an integer"}); return None
+            if n < 0:
+                self._send(400, {"error": "Content-Length must not be negative"}); return None
+            if n > self.MAX_BODY:
+                remaining = n
+                while remaining > 0:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk: break
+                    remaining -= len(chunk)
+                self._send(413, {"error": f"request body exceeds {self.MAX_BODY} bytes"})
+                return None
+            raw = self.rfile.read(n) if n else b"{}"
+            try:
+                body = json.loads(raw or b"{}")
+            except (ValueError, UnicodeDecodeError):
+                self._send(400, {"error": "request body must be valid JSON"}); return None
+            if not isinstance(body, dict):
+                self._send(400, {"error": "request body must be a JSON object"}); return None
+            return body
+        def _require(self, body, *fields):
+            missing = [f for f in fields if f not in body]
+            if missing:
+                self._send(400, {"error": f"missing required field(s): {', '.join(missing)}"})
+                return False
+            return True
         def do_GET(self):
             p = urlparse(self.path).path
             if p == "/": return self._send(200, CONSOLE, "text/html")
             if p == "/health": return self._send(200, {"status": "ok", "version": __version__})
+            if not self._auth(): return
             if p == "/metrics":
                 st = store.stats()
                 txt = "\n".join(f"munawaba_{k} {v}" for k, v in st.items()) + "\n"
                 return self._send(200, txt, "text/plain")
-            if not self._auth(): return
             if p == "/api/stats": return self._send(200, store.stats())
             if p == "/api/sites": return self._send(200, store.sites())
             if p == "/api/alerts": return self._send(200, store.alerts())
             if p == "/api/ledger": return self._send(200, store.ledger_entries())
             if p.startswith("/api/jobs/"):
-                job = store.job(int(p.split("/")[-1]))
+                raw_id = p.split("/")[-1]
+                if not raw_id.isdigit():
+                    return self._send(400, {"error": f"job id must be an integer, got {raw_id!r}"})
+                job = store.job(int(raw_id))
                 return self._send(200 if job else 404, job or {"error": "no job"})
             return self._send(404, {"error": "not found"})
         def do_POST(self):
@@ -71,19 +110,24 @@ def make_handler(store):
             op = self._auth(write=True)
             if not op: return
             body = self._body()
+            if body is None: return
             store.audit(op["name"], p, json.dumps(body)[:200])
             if p == "/api/sites":
+                if not self._require(body, "name"): return
                 sid = store.create_site(body["name"], body.get("city", ""), body.get("lat", 0),
                                         body.get("lon", 0), body.get("config", {}))
                 return self._send(201, {"site_id": sid})
             if p == "/api/feeders":
+                if not self._require(body, "site_id", "feeder_key", "subscribers", "ampere_tier"): return
                 store.add_feeder(body["site_id"], body["feeder_key"], body["subscribers"],
                                  body["ampere_tier"], body.get("critical_kw", 0),
                                  body.get("vulnerability", 1.0))
                 return self._send(201, {"ok": True})
             if p == "/api/telemetry":
+                if not self._require(body, "site_id", "rows"): return
                 return self._send(200, {"ingested": store.ingest_telemetry(body["site_id"], body["rows"])})
             if p == "/api/jobs":
+                if not self._require(body, "kind", "payload"): return
                 return self._send(202, {"job_id": store.enqueue(body["kind"], body["payload"])})
             if p == "/api/worker/drain":
                 return self._send(200, {"processed": len(drain(store))})
@@ -93,8 +137,10 @@ def make_handler(store):
                 except BillingContractError as e:
                     return self._send(400, {"error": str(e)})
             if p == "/api/forecast":
+                if not self._require(body, "ghi_hist"): return
                 return self._send(200, {"ghi_next_day": forecast_next_day(body["ghi_hist"])})
             if p == "/api/simulate":
+                if not self._require(body, "ghi", "temp"): return
                 ghi, temp = body["ghi"], body["temp"]
                 grid = body.get("grid") or grid_series(len(ghi))
                 groups = default_groups()
