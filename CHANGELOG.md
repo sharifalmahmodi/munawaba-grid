@@ -1,4 +1,17 @@
 # Changelog
+## 0.5.0 — 2026-12-26
+- Job-claim integrity: conditional claim (UPDATE ... WHERE status='queued')
+  under a store RLock serialising the shared sqlite connection; terminal
+  job states only from 'running' and never overwritten. Measured live on
+  0.4.0: 10 threads draining 30 jobs claimed 32 times with thread errors;
+  failed->done and done->failed overwrites both succeeded. Now 30/30
+  unique claims, 0 errors, overwrites refused (return False).
+- HTTP integrity: /metrics requires auth (was 200 open); 5 MB body cap
+  (413, discarded without storing); malformed JSON, missing fields and
+  non-numeric job ids are named 400s (were dropped connections); console
+  escapes site/alert text; nosniff/DENY/no-referrer headers. Audit:
+  scripts/job_integrity_benchmark.py, docs/job-integrity.json, screenshot 07.
+  Dispatch headline unchanged (declared, not re-run). 27 tests.
 ## 0.4.0 — 2026-12-25
 - Billing exactly-once: monthly billing jobs require `period` (YYYY-MM),
   preflight the full payload before any ledger write, and carry a unique

@@ -21,6 +21,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Order-blind allocation audit](docs/screenshots/04-order-blind-allocation.png)
 ![Plan-input contract audit](docs/screenshots/05-input-contract.png)
 ![Billing idempotency audit](docs/screenshots/06-billing-idempotency.png)
+![Job-claim integrity audit](docs/screenshots/07-job-integrity.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -78,6 +79,18 @@ docker compose up                                               # API + worker
   (`BillingContractError`, API 400, CLI exit 3). Clean bills and the
   dispatch headline are unchanged. Audit:
   `scripts/billing_idempotency_benchmark.py`, `docs/billing-idempotency.json`.
+- **Job-claim / HTTP integrity (0.5.0):** ten worker threads draining 30
+  jobs on 0.4.0 claimed 32 times with sqlite thread errors (select-then-
+  update on an unserialised shared connection), a finished job could be
+  overwritten failed→done or done→failed, `/metrics` answered without a
+  token, a 6 MB body was accepted, and malformed JSON / missing fields /
+  a non-numeric job id dropped the connection with no error. Claims are
+  now conditional (`UPDATE … WHERE status='queued'`) under a store lock,
+  terminal states cannot be overwritten, metrics require auth, bodies are
+  capped at 5 MB (413), bad requests get named 400s, the console escapes
+  site/alert text, and security headers are sent. Fixed probes: 30/30
+  unique claims, 0 errors. Dispatch headline unchanged. Audit:
+  `scripts/job_integrity_benchmark.py`, `docs/job-integrity.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
