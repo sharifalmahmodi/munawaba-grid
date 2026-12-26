@@ -1,0 +1,35 @@
+{
+  "legacy_0.4.0_measured_live": {
+    "claims_for_30_jobs": 32,
+    "unique_claims": 30,
+    "claim_thread_errors": [
+      "OperationalError: cannot start a transaction within a transaction",
+      "InterfaceError: bad parameter or other API misuse"
+    ],
+    "failed_then_finish": "done (overwritten)",
+    "done_then_fail": "failed (overwritten)",
+    "metrics_without_token": 200,
+    "body_6mb": 202,
+    "malformed_json": "connection dropped",
+    "missing_fields": "connection dropped",
+    "non_numeric_job_id": "connection dropped",
+    "console_site_name": "unescaped innerHTML",
+    "security_headers": "absent"
+  },
+  "fixed_0.5.0": {
+    "claims_for_30_jobs": 30,
+    "unique_claims": 30,
+    "claim_thread_errors": [],
+    "failed_then_finish": "failed (overwrite returned False)",
+    "done_then_fail": "done (overwrite returned False)",
+    "metrics_without_token": 401,
+    "metrics_with_token": 200,
+    "body_6mb": 413,
+    "malformed_json": 400,
+    "missing_fields": 400,
+    "non_numeric_job_id": 400,
+    "console_site_name": "escaped via esc()",
+    "security_headers": "nosniff"
+  },
+  "headline_dispatch": "unchanged (declared, not re-run)"
+}
