@@ -255,3 +255,68 @@ def test_billing_contract_refusals():
     led = Ledger()
     with pytest.raises(BillingContractError):
         led.append("bill", "feeder-a", float("inf"))
+
+def test_concurrent_claims_are_unique(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    for _ in range(30):
+        st.enqueue("billing", {})
+    claimed, errors = [], []
+    def claim():
+        try:
+            while True:
+                job = st.next_job()
+                if not job: break
+                claimed.append(job["id"])
+                st.finish_job(job["id"], {"ok": True})
+        except Exception as e:
+            errors.append(e)
+    threads = [threading.Thread(target=claim) for _ in range(10)]
+    for t in threads: t.start()
+    for t in threads: t.join()
+    assert errors == [] and len(claimed) == len(set(claimed)) == 30
+
+def test_terminal_job_state_cannot_be_overwritten(tmp_path):
+    st = Store(str(tmp_path / "t.db"))
+    jid = st.enqueue("billing", {})
+    assert st.finish_job(jid, {"ok": True}) is False  # still queued, not running
+    st.next_job()
+    assert st.finish_job(jid, {"error": "x"}, status="failed") is True
+    assert st.finish_job(jid, {"ok": True}, status="done") is False
+    assert st.job(jid)["status"] == "failed"
+    with pytest.raises(ValueError):
+        st.finish_job(jid, {}, status="queued")
+
+def test_http_integrity_contract(tmp_path):
+    import urllib.error
+    from http.server import ThreadingHTTPServer
+    from munawaba.server import make_handler
+    st = Store(str(tmp_path / "t.db"))
+    token = st.create_operator("op", "pw123456", "admin")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(st))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    def req(method, path, data=None, tok=None, raw=None):
+        r = urllib.request.Request(base + path, method=method,
+            data=raw if raw is not None else (json.dumps(data).encode() if data is not None else None),
+            headers={"Content-Type": "application/json",
+                     **({"Authorization": "Bearer " + tok} if tok else {})})
+        try:
+            with urllib.request.urlopen(r, timeout=10) as resp:
+                return resp.status, resp.headers, resp.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.headers, e.read()
+    try:
+        assert req("GET", "/metrics")[0] == 401
+        assert req("GET", "/metrics", tok=token)[0] == 200
+        big = b'{"kind":"billing","payload":{"pad":"' + b"x" * 6_000_000 + b'"}}'
+        assert req("POST", "/api/jobs", tok=token, raw=big)[0] == 413
+        code, _, body = req("POST", "/api/jobs", tok=token, raw=b"{nope")
+        assert code == 400 and b"JSON" in body
+        code, _, body = req("POST", "/api/jobs", tok=token, data={})
+        assert code == 400 and b"kind" in body and b"payload" in body
+        assert req("GET", "/api/jobs/abc", tok=token)[0] == 400
+        assert req("GET", "/health")[1].get("X-Content-Type-Options") == "nosniff"
+        console = urllib.request.urlopen(base + "/", timeout=10).read().decode()
+        assert "esc(x.name)" in console and "esc(x.message)" in console
+    finally:
+        srv.shutdown()
