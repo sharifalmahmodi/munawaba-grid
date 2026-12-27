@@ -17,3 +17,17 @@ jobs:
         run: python -m pytest tests -q
       - name: CLI smoke test (billing formula)
         run: munawaba bill --amps 5 --kwh 150
+  dispatch-equity-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          baseline: examples/ci-gate/baseline.json
+          candidate: examples/ci-gate/candidate-pass.json
+      - name: regressed dispatch must fail the gate
+        shell: bash
+        run: |
+          if munawaba gate --baseline examples/ci-gate/baseline.json --candidate examples/ci-gate/candidate-regressed.json; then
+            echo "gate unexpectedly passed a regressed dispatch"; exit 1
+          fi
