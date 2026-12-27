@@ -1,0 +1,44 @@
+name: Munawaba dispatch-equity gate
+description: Fail CI when a candidate dispatch scenario starves the worst feeder or raises unmet/critical-unmet/fuel versus a baseline scenario.
+inputs:
+  baseline:
+    description: Baseline scenario JSON path
+    required: true
+  candidate:
+    description: Candidate scenario JSON path
+    required: true
+  max-unmet-increase-pct:
+    description: Allowed unmet kWh increase in percent
+    required: false
+    default: "2"
+  max-critical-increase-pct:
+    description: Allowed critical unmet kWh increase in percent
+    required: false
+    default: "2"
+  max-worst-feeder-drop-pp:
+    description: Allowed worst-feeder service drop in percentage points
+    required: false
+    default: "2"
+  max-fuel-increase-pct:
+    description: Allowed diesel litres increase in percent
+    required: false
+    default: "5"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: pip install "${{ github.action_path }}"
+    - shell: bash
+      run: >-
+        munawaba gate --baseline "${{ inputs.baseline }}"
+        --candidate "${{ inputs.candidate }}"
+        --max-unmet-increase-pct "${{ inputs.max-unmet-increase-pct }}"
+        --max-critical-increase-pct "${{ inputs.max-critical-increase-pct }}"
+        --max-worst-feeder-drop-pp "${{ inputs.max-worst-feeder-drop-pp }}"
+        --max-fuel-increase-pct "${{ inputs.max-fuel-increase-pct }}"
+branding:
+  icon: zap
+  color: orange

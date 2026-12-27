@@ -1,4 +1,18 @@
 # Changelog
+## 0.6.0 — 2026-12-27
+- CI dispatch-equity gate: `munawaba gate --baseline --candidate
+  [--max-unmet-increase-pct 2] [--max-critical-increase-pct 2]
+  [--max-worst-feeder-drop-pp 2] [--max-fuel-increase-pct 5]
+  [--format text|json]` simulates both scenarios on the same twin, exit 1
+  with named violations / 0 / 3 refusal by name; composite action.yml;
+  examples/ci-gate fixtures (720h real NASA POWER Sanaa 2024): passing
+  identical worst-feeder 80.0% exit 0, regressed greedy_rich_first keeps
+  total unmet 4,905.9 kWh while worst-feeder falls to 68.1% (-11.88pp)
+  exit 1. CI dispatch-equity-gate job runs the shipped action on the
+  passing pair and asserts the regressed pair fails. Residual declared:
+  policy gate over twin simulation, operator thresholds. Dispatch
+  headline unchanged (declared, not re-run). 29 tests. CITATION version
+  stale 0.3.0 -> 0.6.0.
 ## 0.5.0 — 2026-12-26
 - Job-claim integrity: conditional claim (UPDATE ... WHERE status='queued')
   under a store RLock serialising the shared sqlite connection; terminal

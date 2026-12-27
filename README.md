@@ -22,6 +22,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Plan-input contract audit](docs/screenshots/05-input-contract.png)
 ![Billing idempotency audit](docs/screenshots/06-billing-idempotency.png)
 ![Job-claim integrity audit](docs/screenshots/07-job-integrity.png)
+![CI dispatch-equity gate](docs/screenshots/08-ci-gate.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -91,6 +92,21 @@ docker compose up                                               # API + worker
   site/alert text, and security headers are sent. Fixed probes: 30/30
   unique claims, 0 errors. Dispatch headline unchanged. Audit:
   `scripts/job_integrity_benchmark.py`, `docs/job-integrity.json`.
+- **CI dispatch-equity gate (0.6.0):** a dispatch-config change used to
+  pass any pipeline silently — `simulate` exits 0 for every valid config,
+  and there was no GitHub Action. On the shipped fixture (first 720 h of
+  real NASA POWER Sanaa 2024) switching to `greedy_rich_first` keeps total
+  unmet exactly equal (4,905.9 kWh) while worst-feeder service falls
+  80.0% → 68.1%: a total-only check cannot see who sits in darkness.
+  `munawaba gate --baseline --candidate` simulates both scenarios on the
+  same twin and fails CI (exit 1, named violations) when unmet, critical
+  unmet, worst-feeder service or diesel regress beyond operator
+  thresholds; uninterpretable scenarios are refused by name (exit 3).
+  Composite `action.yml` included; this repo's CI runs the shipped action
+  on the passing pair and asserts the regressed pair fails. Policy gate
+  over twin simulation, not realised field service; dispatch headline
+  unchanged (declared, not re-run). Audit:
+  `scripts/ci_gate_benchmark.py`, `docs/ci-gate.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
