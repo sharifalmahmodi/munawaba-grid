@@ -1,0 +1,85 @@
+{
+ "fixture": "first 720h real NASA POWER Sanaa 2024 ghi/temp + grid_series model",
+ "passing": {
+  "passed": true,
+  "violations": [],
+  "baseline": {
+   "strategy": "munawaba",
+   "hours": 720,
+   "unmet_kwh": 4905.9,
+   "critical_unmet_kwh": 548.0,
+   "worst_feeder_service": 0.8002,
+   "jain_fairness": 0.9998,
+   "diesel_litres": 2800.0
+  },
+  "candidate": {
+   "strategy": "munawaba",
+   "hours": 720,
+   "unmet_kwh": 4905.9,
+   "critical_unmet_kwh": 548.0,
+   "worst_feeder_service": 0.8002,
+   "jain_fairness": 0.9998,
+   "diesel_litres": 2800.0
+  },
+  "thresholds": {
+   "max_unmet_increase_pct": 2.0,
+   "max_critical_increase_pct": 2.0,
+   "max_worst_feeder_drop_pp": 2.0,
+   "max_fuel_increase_pct": 5.0
+  }
+ },
+ "regressed": {
+  "passed": false,
+  "violations": [
+   "worst_feeder_service dropped 11.88pp (80.0% -> 68.1%), limit 2.0pp"
+  ],
+  "baseline": {
+   "strategy": "munawaba",
+   "hours": 720,
+   "unmet_kwh": 4905.9,
+   "critical_unmet_kwh": 548.0,
+   "worst_feeder_service": 0.8002,
+   "jain_fairness": 0.9998,
+   "diesel_litres": 2800.0
+  },
+  "candidate": {
+   "strategy": "greedy_rich_first",
+   "hours": 720,
+   "unmet_kwh": 4905.9,
+   "critical_unmet_kwh": 548.0,
+   "worst_feeder_service": 0.6814,
+   "jain_fairness": 0.9935,
+   "diesel_litres": 2800.0
+  },
+  "thresholds": {
+   "max_unmet_increase_pct": 2.0,
+   "max_critical_increase_pct": 2.0,
+   "max_worst_feeder_drop_pp": 2.0,
+   "max_fuel_increase_pct": 5.0
+  }
+ },
+ "cli_pass_exit": 0,
+ "cli_regressed_exit": 1,
+ "refusals": [
+  {
+   "case": "unknown key",
+   "refused": true,
+   "error": "candidate: unknown keys ['bogus']"
+  },
+  {
+   "case": "unknown strategy",
+   "refused": true,
+   "error": "candidate.strategy 'nope' not in ('munawaba', 'load_following', 'cycle_charging', 'greedy_rich_first', 'proportional_static', 'munawaba_no_debt', 'munawaba_no_mpc', 'munawaba_no_lookahead')"
+  },
+  {
+   "case": "length mismatch",
+   "refused": true,
+   "error": "candidate: ghi/temp/grid_kw lengths differ (720/719/720)"
+  },
+  {
+   "case": "negative ghi",
+   "refused": true,
+   "error": "candidate.ghi[0] must be a number in [0, 2000], got -1"
+  }
+ ]
+}
