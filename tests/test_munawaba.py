@@ -320,3 +320,44 @@ def test_http_integrity_contract(tmp_path):
         assert "esc(x.name)" in console and "esc(x.message)" in console
     finally:
         srv.shutdown()
+
+
+def test_ci_gate_equity_regression():
+    import pathlib
+    from munawaba.gate import GateRefusal, compare_scenarios
+    fx = pathlib.Path(__file__).resolve().parent.parent / "examples" / "ci-gate"
+    baseline = json.load(open(fx / "baseline.json"))
+    passing = json.load(open(fx / "candidate-pass.json"))
+    regressed = json.load(open(fx / "candidate-regressed.json"))
+    ok = compare_scenarios(baseline, passing)
+    assert ok["passed"] and ok["violations"] == []
+    bad = compare_scenarios(baseline, regressed)
+    assert not bad["passed"]
+    assert any("worst_feeder_service" in v for v in bad["violations"])
+    # the equity point: total unmet is (near-)identical, worst feeder is not
+    assert abs(bad["candidate"]["unmet_kwh"] - bad["baseline"]["unmet_kwh"]) < 1.0
+    assert bad["candidate"]["worst_feeder_service"] < \
+        bad["baseline"]["worst_feeder_service"] - 0.05
+    for broken in (dict(baseline, bogus=1), dict(baseline, strategy="nope"),
+                   dict(baseline, temp=baseline["temp"][:-1])):
+        with pytest.raises(GateRefusal):
+            compare_scenarios(baseline, broken)
+
+def test_ci_gate_cli_exit_codes(tmp_path):
+    import pathlib, subprocess, sys, os
+    fx = pathlib.Path(__file__).resolve().parent.parent / "examples" / "ci-gate"
+    env = dict(os.environ, PYTHONPATH=str(fx.parent.parent / "src"))
+    def run(candidate):
+        return subprocess.run([sys.executable, "-m", "munawaba", "gate",
+                               "--baseline", str(fx / "baseline.json"),
+                               "--candidate", str(fx / candidate)],
+                              capture_output=True, text=True, env=env)
+    assert run("candidate-pass.json").returncode == 0
+    r = run("candidate-regressed.json")
+    assert r.returncode == 1 and "worst_feeder_service" in r.stdout
+    bad = tmp_path / "bad.json"; bad.write_text("{nope")
+    r = subprocess.run([sys.executable, "-m", "munawaba", "gate",
+                        "--baseline", str(fx / "baseline.json"),
+                        "--candidate", str(bad)],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 3
