@@ -1,4 +1,4 @@
-"""munawaba CLI: init, seed, simulate, plan, bill, serve, worker, backup."""
+"""munawaba CLI: init, seed, simulate, gate, bill, serve, worker, backup."""
 from __future__ import annotations
 import argparse, json, sys
 from .domain import Assets, Tariff, default_groups
@@ -8,6 +8,7 @@ from .report import arabic_sheet
 from .store import Store
 from .worker import drain
 from .server import serve
+from .gate import GateRefusal, compare_scenarios
 
 CITIES = {"sanaa": (15.37, 44.19), "aden": (12.78, 45.03), "taiz": (13.58, 44.02),
           "beirut": (33.89, 35.50), "baghdad": (33.31, 44.36), "gaza": (31.50, 34.47)}
@@ -32,6 +33,16 @@ def main(argv=None):
     p.add_argument("--start-hour", type=int, default=0,
                    help="local hour of the first data row (default 0 = midnight)")
     p.add_argument("--sheet", action="store_true")
+    p = sub.add_parser("gate", help="CI dispatch-equity gate: fail when a "
+                       "candidate scenario starves the worst feeder or raises "
+                       "critical unmet versus a baseline")
+    p.add_argument("--baseline", required=True)
+    p.add_argument("--candidate", required=True)
+    p.add_argument("--max-unmet-increase-pct", type=float, default=2.0)
+    p.add_argument("--max-critical-increase-pct", type=float, default=2.0)
+    p.add_argument("--max-worst-feeder-drop-pp", type=float, default=2.0)
+    p.add_argument("--max-fuel-increase-pct", type=float, default=5.0)
+    p.add_argument("--format", choices=["text", "json"], default="text")
     p = sub.add_parser("bill"); p.add_argument("--amps", type=float, default=5)
     p.add_argument("--kwh", type=float, default=150)
     p = sub.add_parser("serve"); p.add_argument("--db", default="munawaba.db")
@@ -74,6 +85,37 @@ def main(argv=None):
                          ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly,
                          start_hour=args.start_hour)
             print("\n" + arabic_sheet(r, groups, Tariff()))
+    elif args.cmd == "gate":
+        try:
+            baseline = json.load(open(args.baseline))
+            candidate = json.load(open(args.candidate))
+        except (OSError, ValueError) as e:
+            print(json.dumps({"error": f"gate input refused: {e}"})); sys.exit(3)
+        try:
+            result = compare_scenarios(
+                baseline, candidate,
+                max_unmet_increase_pct=args.max_unmet_increase_pct,
+                max_critical_increase_pct=args.max_critical_increase_pct,
+                max_worst_feeder_drop_pp=args.max_worst_feeder_drop_pp,
+                max_fuel_increase_pct=args.max_fuel_increase_pct)
+        except GateRefusal as e:
+            print(json.dumps({"error": f"gate refused: {e}"})); sys.exit(3)
+        if args.format == "json":
+            print(json.dumps(result, indent=1))
+        else:
+            b, c = result["baseline"], result["candidate"]
+            print(f"baseline  {b['strategy']}: unmet={b['unmet_kwh']:.0f} "
+                  f"critical={b['critical_unmet_kwh']:.0f} "
+                  f"worst_feeder={b['worst_feeder_service']:.1%} "
+                  f"litres={b['diesel_litres']:.0f}")
+            print(f"candidate {c['strategy']}: unmet={c['unmet_kwh']:.0f} "
+                  f"critical={c['critical_unmet_kwh']:.0f} "
+                  f"worst_feeder={c['worst_feeder_service']:.1%} "
+                  f"litres={c['diesel_litres']:.0f}")
+            for v in result["violations"]:
+                print(f"VIOLATION: {v}")
+            print("GATE PASS" if result["passed"] else "GATE FAIL")
+        sys.exit(0 if result["passed"] else 1)
     elif args.cmd == "bill":
         try:
             print(json.dumps(monthly_bill(args.amps, args.kwh, Tariff()), indent=1))
