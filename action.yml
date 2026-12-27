@@ -1,5 +1,6 @@
 name: Munawaba dispatch-equity gate
-description: Fail CI when a candidate dispatch scenario starves the worst feeder or raises unmet/critical-unmet/fuel versus a baseline scenario.
+description: "Fail CI when a dispatch scenario starves the worst feeder or raises unmet, critical-unmet or fuel vs a baseline."
+author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
 inputs:
   baseline:
     description: Baseline scenario JSON path
