@@ -9,6 +9,7 @@ from .domain import Assets, Group, Tariff, default_groups
 from .dispatch import simulate, grid_series, STRATEGIES, InputContractError
 from .billing import monthly_bill, BillingContractError
 from .solar import forecast_next_day
+from .store import TelemetryContractError
 from .worker import drain
 
 CONSOLE = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -125,7 +126,10 @@ def make_handler(store):
                 return self._send(201, {"ok": True})
             if p == "/api/telemetry":
                 if not self._require(body, "site_id", "rows"): return
-                return self._send(200, {"ingested": store.ingest_telemetry(body["site_id"], body["rows"])})
+                try:
+                    return self._send(200, {"ingested": store.ingest_telemetry(body["site_id"], body["rows"])})
+                except TelemetryContractError as e:
+                    return self._send(400, {"error": str(e)})
             if p == "/api/jobs":
                 if not self._require(body, "kind", "payload"): return
                 return self._send(202, {"job_id": store.enqueue(body["kind"], body["payload"])})

@@ -5,7 +5,7 @@ from .domain import Assets, Tariff, default_groups
 from .dispatch import simulate, grid_series, STRATEGIES
 from .billing import monthly_bill, BillingContractError
 from .report import arabic_sheet
-from .store import Store
+from .store import Store, TelemetryContractError
 from .worker import drain
 from .server import serve
 from .gate import GateRefusal, compare_scenarios
@@ -65,9 +65,12 @@ def main(argv=None):
         ingested = 0
         if args.data:
             ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
-            ingested = store.ingest_telemetry(sid, [
-                {"ts": i, "ghi": ghi[i], "temp": temp[i], "grid_kw": grid[i]}
-                for i in range(len(ghi))])
+            try:
+                ingested = store.ingest_telemetry(sid, [
+                    {"ts": i, "ghi": ghi[i], "temp": temp[i], "grid_kw": grid[i]}
+                    for i in range(len(ghi))])
+            except TelemetryContractError as e:
+                print(json.dumps({"error": str(e)})); sys.exit(3)
         print(json.dumps({"site_id": sid, "feeders": 6, "telemetry_rows": ingested}))
     elif args.cmd == "simulate":
         ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))

@@ -1,7 +1,19 @@
 """SQLite persistence: operators/roles, sites, feeders, telemetry (idempotent),
 jobs queue, plans, ledger, alerts, audit. Schema-versioned with migration."""
 from __future__ import annotations
-import functools, hashlib, hmac, json, os, secrets, sqlite3, threading, time
+import functools, hashlib, hmac, json, math, os, secrets, sqlite3, threading, time
+
+class TelemetryContractError(ValueError):
+    """Telemetry refused by name (0.7.0): impossible rows, unknown site,
+    or a conflicting duplicate (a correction is never silently dropped
+    or silently overwritten)."""
+
+_TELEMETRY_FIELDS = {"ts", "ghi", "temp", "grid_kw", "soc", "diesel_kw"}
+# Generous physical ranges, consistent with the dispatch input contract
+# (ghi/temp) — a sensor outside them is broken, not extreme weather.
+_TELEMETRY_RANGES = {"ghi": (0.0, 2000.0), "temp": (-60.0, 60.0),
+                     "grid_kw": (0.0, None), "soc": (0.0, 1.0),
+                     "diesel_kw": (0.0, None)}
 
 SCHEMA_VERSION = 3
 DDL = """
@@ -99,12 +111,98 @@ class Store:
         return [dict(r) for r in self.db.execute("SELECT * FROM sites")]
     @_locked
     def ingest_telemetry(self, site_id, rows):
-        n = 0
-        for r in rows:
-            cur = self.db.execute("INSERT OR IGNORE INTO telemetry(site_id,ts,ghi,temp,grid_kw,soc,diesel_kw) VALUES(?,?,?,?,?,?,?)",
-                (site_id, r["ts"], r.get("ghi"), r.get("temp"), r.get("grid_kw"), r.get("soc"), r.get("diesel_kw")))
-            n += cur.rowcount
-        self.db.commit(); return n
+        """Ingest hourly telemetry, exactly-once per (site, ts).
+
+        Full preflight before any write: a bad batch ingests nothing.
+        Identical duplicates (within the batch or already stored) are
+        idempotent skips; a conflicting duplicate — same ts, different
+        values, where a stored NULL vs a provided value also conflicts —
+        is refused by name, never silently ignored or overwritten.
+        Corrections need an explicit future path, not a re-ingest.
+        Returns the number of newly inserted rows.
+        """
+        if isinstance(site_id, bool) or not isinstance(site_id, int):
+            raise TelemetryContractError(f"site_id must be an integer, got {site_id!r}")
+        if not self.db.execute("SELECT 1 FROM sites WHERE id=?", (site_id,)).fetchone():
+            raise TelemetryContractError(f"site_id {site_id} does not exist")
+        if not isinstance(rows, list):
+            raise TelemetryContractError(
+                f"rows must be a list of telemetry row objects, got {type(rows).__name__}")
+        normalised = {}  # ts -> {field: float|None}, first occurrence wins
+        for i, r in enumerate(rows):
+            row = self._validate_telemetry_row(i, r)
+            prev = normalised.get(row["ts"])
+            if prev is not None:
+                self._refuse_telemetry_conflict(i, row, prev, "earlier in this batch")
+                continue
+            normalised[row["ts"]] = row
+        if normalised:
+            marks = ",".join("?" * len(normalised))
+            stored = {r["ts"]: r for r in self.db.execute(
+                f"SELECT ts,ghi,temp,grid_kw,soc,diesel_kw FROM telemetry "
+                f"WHERE site_id=? AND ts IN ({marks})",
+                (site_id, *normalised))}
+            for i, r in enumerate(rows):
+                row = normalised[r["ts"]]
+                if r["ts"] in stored:
+                    self._refuse_telemetry_conflict(
+                        i, row, dict(stored[r["ts"]]), "already stored")
+            new = [row for ts, row in normalised.items() if ts not in stored]
+        else:
+            new = []
+        try:
+            for row in new:
+                self.db.execute(
+                    "INSERT INTO telemetry(site_id,ts,ghi,temp,grid_kw,soc,diesel_kw) "
+                    "VALUES(?,?,?,?,?,?,?)",
+                    (site_id, row["ts"], row["ghi"], row["temp"], row["grid_kw"],
+                     row["soc"], row["diesel_kw"]))
+        except Exception:
+            self.db.rollback(); raise
+        self.db.commit(); return len(new)
+
+    @staticmethod
+    def _validate_telemetry_row(i, r):
+        if not isinstance(r, dict):
+            raise TelemetryContractError(
+                f"telemetry row {i}: must be an object, got {type(r).__name__} {r!r}")
+        unknown = sorted(set(r) - _TELEMETRY_FIELDS)
+        if unknown:
+            raise TelemetryContractError(
+                f"telemetry row {i}: unknown field(s) {unknown}; "
+                f"allowed {sorted(_TELEMETRY_FIELDS)}")
+        if "ts" not in r:
+            raise TelemetryContractError(f"telemetry row {i}: ts is required")
+        ts = r["ts"]
+        if isinstance(ts, bool) or not isinstance(ts, int) or ts < 0:
+            raise TelemetryContractError(
+                f"telemetry row {i}: ts must be a non-negative integer hour, got {ts!r}")
+        row = {"ts": ts}
+        for field, (lo, hi) in _TELEMETRY_RANGES.items():
+            v = r.get(field)
+            if v is None:
+                row[field] = None; continue
+            if isinstance(v, bool) or not isinstance(v, (int, float)) \
+                    or not math.isfinite(v):
+                raise TelemetryContractError(
+                    f"telemetry row {i}: {field} must be a finite number or null, got {v!r}")
+            if v < lo or (hi is not None and v > hi):
+                raise TelemetryContractError(
+                    f"telemetry row {i}: {field}={v!r} outside physical range "
+                    f"[{lo:g}, {hi:g}]" if hi is not None else
+                    f"telemetry row {i}: {field}={v!r} must be >= {lo:g}")
+            row[field] = float(v)
+        return row
+
+    @staticmethod
+    def _refuse_telemetry_conflict(i, row, other, where):
+        for field in _TELEMETRY_RANGES:
+            if row[field] != other[field]:
+                raise TelemetryContractError(
+                    f"telemetry row {i}: ts={row['ts']} conflicts with telemetry "
+                    f"{where}: {field} {where}={other[field]!r}, provided={row[field]!r} "
+                    f"(identical re-ingest is idempotent; corrections are refused, "
+                    f"never silently dropped or overwritten)")
     @_locked
     def telemetry(self, site_id, limit=8760):
         return [dict(r) for r in self.db.execute(

@@ -5,6 +5,7 @@ import json, re
 from .domain import Assets, Group, Tariff
 from .dispatch import simulate, grid_series
 from .billing import monthly_bill, Ledger, BillingContractError, validate_tariff
+from .store import TelemetryContractError
 
 def run_once(store) -> dict | None:
     job = store.next_job()
@@ -18,6 +19,7 @@ def run_once(store) -> dict | None:
                             critical_kw=f["critical_kw"], vulnerability=f["vulnerability"])
                       for f in feeders]
             tele = store.telemetry(site_id)
+            _require_consecutive_hourly(site_id, tele)
             ghi = [0 if r["ghi"] is None else r["ghi"] for r in tele]
             temp = [25 if r["temp"] is None else r["temp"] for r in tele]  # 0C is a measurement
             grid = [0 if r["grid_kw"] is None else r["grid_kw"] for r in tele]
@@ -41,6 +43,30 @@ def run_once(store) -> dict | None:
     except Exception as e:  # worker never dies on one bad job
         store.finish_job(job["id"], {"error": str(e)}, status="failed")
         return {"job": job["id"], "kind": job["kind"], "status": "failed", "error": str(e)}
+
+def _require_consecutive_hourly(site_id, tele):
+    """Plan horizon = stored rows in ts order, one row per hour. A gap
+    used to silently compress time (remaining rows planned as if
+    consecutive, demand profile misaligned); refuse by name instead."""
+    if not tele:
+        raise TelemetryContractError(
+            f"site_id {site_id} has no telemetry rows to plan over")
+    for r in tele:
+        if isinstance(r["ts"], bool) or not isinstance(r["ts"], int):
+            raise TelemetryContractError(
+                f"site_id {site_id} telemetry ts must be an integer hour, "
+                f"got {r['ts']!r}")
+    missing, first_gap = 0, None
+    for prev, cur in zip(tele, tele[1:]):
+        if cur["ts"] != prev["ts"] + 1:
+            missing += cur["ts"] - prev["ts"] - 1
+            if first_gap is None:
+                first_gap = (prev["ts"] + 1, cur["ts"] - 1)
+    if missing:
+        raise TelemetryContractError(
+            f"site_id {site_id} telemetry is not consecutive hourly: "
+            f"{missing} missing hour(s), first gap ts {first_gap[0]}..{first_gap[1]}; "
+            f"refusing to plan over compressed time — backfill the missing hours")
 
 def drain(store, max_jobs=100):
     done = []
