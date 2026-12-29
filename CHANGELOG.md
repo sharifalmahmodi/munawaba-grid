@@ -1,4 +1,30 @@
 # Changelog
+## 0.7.0 — 2026-12-29
+- Telemetry integrity: ingest preflights the whole batch before any
+  write and refuses by name (TelemetryContractError; API
+  POST /api/telemetry 400, CLI seed exit 3) — unknown site, non-list
+  rows, missing/bool/float/negative ts, unknown fields, non-finite or
+  out-of-range values (ghi 0..2000, temp -60..60, soc 0..1,
+  grid/diesel >= 0). Measured on 0.6.0: 14 of 16 impossible rows
+  silently stored (incl. ghi='sunny', NaN as NULL, ts=True as 1), a
+  nonexistent site accepted rows, and a failed batch's prefix stayed
+  dangling until the next successful ingest silently committed it.
+- Exactly-once per (site, ts): identical duplicates are idempotent
+  skips (re-ingest returns 0); conflicting duplicates — including
+  stored NULL vs a provided value — are refused with stored data
+  untouched. On 0.6.0 a corrected re-ingest returned 0 like an
+  identical one and the correction was silently lost. Declared loss:
+  corrections are refused until an explicit correction path exists.
+- Plan jobs refuse empty/gappy telemetry by name (missing count + first
+  gap ts range) instead of compressing time: on 0.6.0, 72h with
+  ts 24..47 deleted planned 'done' over 48 rows as consecutive hours
+  (demand 1,722.1 vs 2,583.2 kWh). Consecutive control plan identical
+  to 0.6.0 (unmet 27.2). Declared loss: gappy telemetry now fails the
+  plan; out-of-range sensor rows (e.g. seed temp fill -999) are
+  refused at ingest. Audit: scripts/telemetry_integrity_benchmark.py,
+  docs/telemetry-integrity.json, screenshot 09 (PIL rendering of real
+  benchmark output). Dispatch headline unchanged (declared, not
+  re-run). 33 tests.
 ## 0.6.0 — 2026-12-27
 - CI dispatch-equity gate: `munawaba gate --baseline --candidate
   [--max-unmet-increase-pct 2] [--max-critical-increase-pct 2]

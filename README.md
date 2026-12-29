@@ -23,6 +23,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Billing idempotency audit](docs/screenshots/06-billing-idempotency.png)
 ![Job-claim integrity audit](docs/screenshots/07-job-integrity.png)
 ![CI dispatch-equity gate](docs/screenshots/08-ci-gate.png)
+![Telemetry integrity audit](docs/screenshots/09-telemetry-integrity.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -107,6 +108,33 @@ docker compose up                                               # API + worker
   over twin simulation, not realised field service; dispatch headline
   unchanged (declared, not re-run). Audit:
   `scripts/ci_gate_benchmark.py`, `docs/ci-gate.json`.
+- **Telemetry integrity (0.7.0):** ingest used to store almost anything
+  — 14 of 16 impossible rows were silently stored on 0.6.0 (ghi −50 and
+  99999, temp −999, NaN as NULL, ghi `'sunny'` as text, bool/float/
+  negative ts, soc 7), a nonexistent site accepted rows, a batch failing
+  mid-loop left its prefix dangling until the next successful ingest
+  silently committed it, a corrected re-ingest returned 0 exactly like
+  an identical one (correction silently lost), and a plan over 72 h with
+  ts 24..47 deleted still finished `done`, planning the remaining 48
+  rows as consecutive hours (demand 1,722 vs 2,583 kWh — time silently
+  compressed). Ingest now preflights the whole batch before any write
+  and refuses by name (`TelemetryContractError`, API 400): unknown site,
+  non-list rows, missing/bool/float/negative ts, unknown fields,
+  non-finite or out-of-physical-range values (ghi 0..2000, temp
+  −60..60, soc 0..1, grid/diesel ≥ 0). Identical duplicates stay
+  idempotent (re-ingest returns 0); conflicting duplicates — including
+  stored NULL vs a provided value — are refused, stored data untouched.
+  Plan jobs refuse empty or gappy telemetry by name (missing count +
+  first gap range) instead of compressing time; the consecutive control
+  plan is identical to 0.6.0. Declared losses: corrections to stored
+  telemetry are now refused (an explicit correction path is future
+  work, not a silent overwrite), gappy telemetry fails the plan instead
+  of producing one, and out-of-range sensor rows are refused at ingest
+  (seed data with fill values such as temp −999 is refused, CLI exit 3).
+  Screenshot 09 is a PIL rendering of the real benchmark output.
+  Dispatch headline unchanged (declared, not re-run). Audit:
+  `scripts/telemetry_integrity_benchmark.py`,
+  `docs/telemetry-integrity.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
