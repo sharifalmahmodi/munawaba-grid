@@ -6,7 +6,12 @@
 - Auth: PBKDF2 password hashing, bearer tokens shown once, viewer role read-only,
   every write audited. Run behind TLS in production; rotate tokens on staff change.
 - Backup: `munawaba backup`; restore by replacing the DB file. Ledger hash
-  chain detects tampering (tested). Telemetry ingest is idempotent.
+  chain detects tampering (tested). Telemetry ingest is idempotent for
+  identical rows and refuses impossible rows and conflicting duplicates
+  by name (0.7.0); corrections to stored telemetry are refused until an
+  explicit correction path exists — never silently dropped/overwritten.
+  Plan jobs fail by name on empty/gappy telemetry (backfill the gap).
 - Alerts fire on critical unmet and worst-feeder service <60% in plan horizon.
 - Threat model: operator account compromise (audit + roles), ledger tampering
-  (hash chain), telemetry spoofing (token-gated ingest; validate ranges upstream).
+  (hash chain), telemetry spoofing (token-gated ingest; physical ranges and site
+  existence validated at ingest since 0.7.0).

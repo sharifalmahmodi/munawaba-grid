@@ -13,3 +13,12 @@ POST /api/sites /api/feeders /api/telemetry /api/jobs /api/worker/drain /api/bil
 /api/forecast /api/simulate (accepts start_hour; impossible inputs -> 400). Bearer token required except /health, /metrics, console.
 
 Billing job payload: {"site_id", "period": "YYYY-MM", "kwh_by_feeder": {...}} — idempotent per (site, period, feeder); already-billed feeders are skipped and reported.
+
+Telemetry ingest (POST /api/telemetry {"site_id", "rows": [{"ts", "ghi",
+"temp", "grid_kw", "soc", "diesel_kw"}]}; CLI seed ingests ts=0..n-1):
+whole batch preflighted before any write; impossible rows, unknown
+site/fields and conflicting duplicates are refused by name (API 400,
+CLI seed exit 3). Identical re-ingest is idempotent (returns 0 new
+rows); a stored NULL vs a provided value counts as a conflict.
+Plan jobs require non-empty, consecutive-hourly telemetry and fail by
+name on gaps (missing count + first gap ts range).

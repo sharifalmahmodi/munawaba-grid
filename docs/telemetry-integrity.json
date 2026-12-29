@@ -1,0 +1,118 @@
+{
+ "legacy_0_6_0_measured": {
+  "impossible_rows_silently_stored": "14 of 16 (ghi=-50, ghi=99999, temp=-999, ghi=NaN stored as NULL, ghi=inf, ghi='sunny' stored as text, ts=True stored as 1, ts=1.5, ts=-5, unknown field dropped, soc=7, grid_kw=-30, diesel_kw=-3, ghi=True stored 1.0)",
+  "bare_errors": "missing ts -> KeyError; non-dict row / rows=dict|None|str -> bare TypeError",
+  "nonexistent_site_id_9999": "accepted, row stored (returned 1)",
+  "failed_batch_prefix": "2 good rows before a missing-ts row stayed uncommitted-but-dangling; the next successful ingest silently committed them (ts 0,1 landed alongside the later ts 99)",
+  "conflicting_duplicate": "corrected re-ingest ghi 100->500 returned 0, identical to an identical re-ingest; stored ghi stayed 100.0 (correction silently lost); within-batch duplicate ts returned 1, first value silently won",
+  "gappy_plan_72h_minus_24h": {
+   "status": "done",
+   "rows_planned_as_hours": 48,
+   "demand_kwh": 1722.1,
+   "unmet_kwh": 18.9,
+   "diesel_litres": 341.0,
+   "vs_full_72h": {
+    "demand_kwh": 2583.2,
+    "unmet_kwh": 27.2,
+    "diesel_litres": 496.2
+   }
+  },
+  "gappy_plan_18h_gap": {
+   "status": "done",
+   "demand_kwh": 1820.1,
+   "unmet_kwh": 13.1,
+   "diesel_litres": 329.2
+  },
+  "empty_telemetry_plan": "failed: 'ghi/temp/grid series must not be empty' (dispatch error, not a telemetry error)",
+  "api_post_telemetry": "negative ghi -> 200 ingested 1; nonexistent site -> 200 ingested 1; missing ts / rows='abc' -> connection dropped, no response"
+ },
+ "fixed_0_7_0": {
+  "impossible_rows_refused_by_name": "16 of 16",
+  "stored_after_bad_rows": 0,
+  "nonexistent_site": "refused: site_id 9999 does not exist",
+  "rows_dict": "refused: rows must be a list of telemetry row objects, got dict",
+  "rows_none": "refused: rows must be a list of telemetry row objects, got NoneType",
+  "rows_str": "refused: rows must be a list of telemetry row objects, got str",
+  "failed_batch_then_good_ingest_ts": [
+   99
+  ],
+  "identical_reingest_returns": 0,
+  "conflicting_duplicate": "refused: telemetry row 0: ts=0 conflicts with telemetry already stored: ghi already stored=100.0, provided=500.0 (identical re-ingest is idempotent; corrections are refused, never silently dropped or overwritten)",
+  "stored_ghi_after_conflict": 100.0,
+  "stored_null_vs_value": "refused (conflict, documented)",
+  "gappy_plan": {
+   "status": "failed",
+   "error": "site_id 1 telemetry is not consecutive hourly: 24 missing hour(s), first gap ts 24..47; refusing to plan over compressed time \u2014 backfill the missing hours"
+  },
+  "empty_plan": {
+   "status": "failed",
+   "error": "site_id 1 has no telemetry rows to plan over"
+  },
+  "consecutive_control_plan": {
+   "status": "done",
+   "demand_kwh": 2583.2,
+   "unmet_kwh": 27.2,
+   "diesel_litres": 496.2,
+   "worst_group_service": 0.9815
+  },
+  "api": {
+   "negative_ghi": [
+    400,
+    {
+     "error": "telemetry row 0: ghi=-50 outside physical range [0, 2000]"
+    }
+   ],
+   "missing_ts": [
+    400,
+    {
+     "error": "telemetry row 0: ts is required"
+    }
+   ],
+   "rows_str": 400,
+   "nonexistent_site": 400,
+   "good": [
+    200,
+    {
+     "ingested": 1
+    }
+   ],
+   "conflict": 400
+  }
+ },
+ "bars": [
+  {
+   "bar": "every impossible row refused by name (TelemetryContractError), 0 stored",
+   "passed": true
+  },
+  {
+   "bar": "nonexistent site and non-list rows refused by name",
+   "passed": true
+  },
+  {
+   "bar": "bad batch is atomic: 0 stored, later good ingest resurrects nothing",
+   "passed": true
+  },
+  {
+   "bar": "identical re-ingest returns 0; conflicting duplicate refused, stored untouched",
+   "passed": true
+  },
+  {
+   "bar": "gappy telemetry plan fails by name (missing count + first gap range)",
+   "passed": true
+  },
+  {
+   "bar": "empty telemetry plan fails by name",
+   "passed": true
+  },
+  {
+   "bar": "consecutive 72h control plan result identical to 0.6.0 (unmet 27.2)",
+   "passed": true
+  },
+  {
+   "bar": "API bad rows -> named 400, never a dropped connection; good rows -> 200",
+   "passed": true
+  }
+ ],
+ "screenshot": "docs/screenshots/09-telemetry-integrity.png (PIL rendering of real benchmark output)",
+ "headline": "six-city dispatch headline unchanged (declared, not re-run)"
+}
