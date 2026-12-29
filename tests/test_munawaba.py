@@ -361,3 +361,122 @@ def test_ci_gate_cli_exit_codes(tmp_path):
                         "--candidate", str(bad)],
                        capture_output=True, text=True, env=env)
     assert r.returncode == 3
+
+def test_telemetry_contract_refuses_impossible_rows_atomically(tmp_path):
+    # Regression (0.7.0): 14 of 16 impossible rows used to be silently
+    # stored (ghi=-50/99999, temp=-999, NaN->NULL, ghi='sunny', bool ts,
+    # soc=7, ...), a nonexistent site accepted rows, and a batch failing
+    # mid-loop left its prefix uncommitted-but-dangling, silently
+    # committed by the next successful ingest.
+    from munawaba.store import TelemetryContractError
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    bad_rows = [{"ts": 0, "ghi": -50}, {"ts": 0, "ghi": 99999},
+                {"ts": 0, "temp": -999}, {"ts": 0, "ghi": float("nan")},
+                {"ts": 0, "ghi": float("inf")}, {"ts": 0, "ghi": "sunny"},
+                {"ts": True, "ghi": 100}, {"ghi": 100}, {"ts": 1.5, "ghi": 100},
+                {"ts": -5, "ghi": 100}, {"ts": 0, "ghi": 100, "voltage": 220},
+                {"ts": 0, "soc": 7}, {"ts": 0, "grid_kw": -30},
+                {"ts": 0, "diesel_kw": -3}, {"ts": 0, "ghi": True}, "hello"]
+    for row in bad_rows:
+        with pytest.raises(TelemetryContractError):
+            st.ingest_telemetry(sid, [row])
+    with pytest.raises(TelemetryContractError):
+        st.ingest_telemetry(9999, [{"ts": 0, "ghi": 100}])  # no such site
+    for rows in ({"ts": 0}, None, "abc"):
+        with pytest.raises(TelemetryContractError):
+            st.ingest_telemetry(sid, rows)
+    assert st.stats()["telemetry"] == 0
+    # atomic: good rows around a bad one ingest nothing, and a later
+    # good ingest does not resurrect the failed batch's prefix
+    with pytest.raises(TelemetryContractError):
+        st.ingest_telemetry(sid, [{"ts": 0, "ghi": 100}, {"ts": 1, "ghi": -1},
+                                  {"ts": 2, "ghi": 100}])
+    assert st.ingest_telemetry(sid, [{"ts": 99, "ghi": 100}]) == 1
+    assert [r["ts"] for r in st.telemetry(sid)] == [99]
+
+def test_telemetry_conflicting_duplicate_refused_identical_idempotent(tmp_path):
+    # Regression (0.7.0): a corrected re-ingest returned 0 exactly like
+    # an identical one and the correction was silently lost.
+    from munawaba.store import TelemetryContractError
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    assert st.ingest_telemetry(sid, [{"ts": 0, "ghi": 100, "temp": 25}]) == 1
+    assert st.ingest_telemetry(sid, [{"ts": 0, "ghi": 100, "temp": 25}]) == 0
+    with pytest.raises(TelemetryContractError, match="conflicts"):
+        st.ingest_telemetry(sid, [{"ts": 0, "ghi": 500, "temp": 25}])
+    assert st.telemetry(sid)[0]["ghi"] == 100.0  # stored value untouched
+    # stored NULL vs a provided value is a conflict too (documented)
+    assert st.ingest_telemetry(sid, [{"ts": 1, "ghi": 100}]) == 1
+    with pytest.raises(TelemetryContractError, match="conflicts"):
+        st.ingest_telemetry(sid, [{"ts": 1, "ghi": 100, "temp": 25}])
+    # within one batch: identical duplicate dedupes, conflicting refuses all
+    assert st.ingest_telemetry(sid, [{"ts": 2, "ghi": 100},
+                                     {"ts": 2, "ghi": 100}]) == 1
+    with pytest.raises(TelemetryContractError, match="conflicts"):
+        st.ingest_telemetry(sid, [{"ts": 3, "ghi": 100}, {"ts": 3, "ghi": 900}])
+    assert [r["ts"] for r in st.telemetry(sid)] == [0, 1, 2]
+
+def test_worker_plan_refuses_gappy_or_empty_telemetry(tmp_path):
+    # Regression (0.7.0): deleting ts 24..47 from a 72h series still
+    # planned "done" over the remaining 48 rows as if consecutive
+    # (demand 1,722 vs 2,583 kWh — time silently compressed).
+    def plan(rows_ts):
+        st = Store(str(tmp_path / f"t{len(rows_ts)}-{rows_ts[:1]}.db"))
+        sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+        for g in default_groups():
+            st.add_feeder(sid, g.id, g.subscribers, g.ampere_tier,
+                          g.critical_kw, g.vulnerability)
+        ghi, temp = series(3); grid = grid_series(72)
+        if rows_ts:
+            st.ingest_telemetry(sid, [{"ts": i, "ghi": ghi[i], "temp": temp[i],
+                                       "grid_kw": grid[i]} for i in rows_ts])
+        st.enqueue("plan", {"site_id": sid, "fuel_monthly": 2800,
+                            "assets": {"fuel_litres": 2800}})
+        return drain(st)[0]
+    gappy = plan([i for i in range(72) if not (24 <= i < 48)])
+    assert gappy["status"] == "failed"
+    assert "24 missing" in gappy["error"] and "ts 24..47" in gappy["error"]
+    empty = plan([])
+    assert empty["status"] == "failed" and "no telemetry" in empty["error"]
+    full = plan(list(range(72)))  # consecutive control unchanged
+    assert full["status"] == "done" and full["result"]["unmet_kwh"] == 27.2
+
+def test_api_telemetry_bad_rows_named_400(tmp_path):
+    # Regression (0.7.0): missing ts / non-list rows dropped the
+    # connection; negative ghi and a nonexistent site returned 200.
+    import urllib.error
+    from http.server import ThreadingHTTPServer
+    from munawaba.server import make_handler
+    st = Store(str(tmp_path / "t.db"))
+    token = st.create_operator("admin", "pw", "admin")
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(st))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    def post(payload):
+        r = urllib.request.Request(base + "/api/telemetry", method="POST",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer " + token})
+        try:
+            with urllib.request.urlopen(r, timeout=10) as resp:
+                return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    try:
+        code, body = post({"site_id": sid, "rows": [{"ts": 0, "ghi": -50}]})
+        assert code == 400 and "row 0" in body["error"] and "ghi" in body["error"]
+        code, body = post({"site_id": sid, "rows": [{"ghi": 100}]})
+        assert code == 400 and "ts is required" in body["error"]
+        code, _ = post({"site_id": sid, "rows": "abc"})
+        assert code == 400
+        code, body = post({"site_id": 9999, "rows": [{"ts": 0, "ghi": 100}]})
+        assert code == 400 and "does not exist" in body["error"]
+        code, body = post({"site_id": sid, "rows": [{"ts": 0, "ghi": 100}]})
+        assert code == 200 and body["ingested"] == 1
+        code, body = post({"site_id": sid, "rows": [{"ts": 0, "ghi": 500}]})
+        assert code == 400 and "conflicts" in body["error"]
+        assert st.stats()["telemetry"] == 1
+    finally:
+        srv.shutdown()
