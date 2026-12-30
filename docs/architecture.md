@@ -6,7 +6,10 @@ Layers (all Python stdlib, self-hostable on a $5 VPS or a laptop in the neighbor
 - **Dispatch** (`dispatch.py`): MUNAWABA MPC + fairness-debt allocation, LF/CC baselines, digital twin.
 - **Billing** (`billing.py`): fixed-by-tier + metered formula, lifeline rule, hash-chained ledger.
 - **Store** (`store.py`): SQLite, schema-versioned, operators/roles (PBKDF2 + bearer tokens),
-  sites/feeders, telemetry with a named ingest contract (0.7.0: whole-batch
+  sites/feeders with a named master-data contract (0.8.0: impossible or
+  conflicting site/feeder values refused, identical re-add idempotent,
+  corrections via explicit audited update_feeder — never silent REPLACE),
+  telemetry with a named ingest contract (0.7.0: whole-batch
   preflight, physical ranges, identical-duplicate idempotence, conflicting
   duplicates refused), jobs queue, alerts, audit, backup.
 - **Worker** (`worker.py`): plan + billing jobs, alert generation, failure isolation.

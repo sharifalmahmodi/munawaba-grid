@@ -9,8 +9,17 @@ munawaba worker --db munawaba.db                   # drain plan/billing jobs
 munawaba backup --db munawaba.db --dest backup.db
 ```
 API: GET /health /metrics /api/stats /api/sites /api/alerts /api/ledger /api/jobs/{id};
-POST /api/sites /api/feeders /api/telemetry /api/jobs /api/worker/drain /api/bill
-/api/forecast /api/simulate (accepts start_hour; impossible inputs -> 400). Bearer token required except /health, /metrics, console.
+POST /api/sites /api/feeders /api/feeders/update /api/telemetry /api/jobs
+/api/worker/drain /api/bill /api/forecast /api/simulate (accepts start_hour;
+impossible inputs -> 400). Bearer token required except /health and console.
+
+Master data (0.8.0): POST /api/sites and /api/feeders refuse impossible or
+conflicting values by name (400) — unknown site, subscribers outside
+1..1,000,000 or non-integer, ampere_tier outside (0, 1000], negative/NaN
+critical_kw, vulnerability outside [0, 10], lat/lon out of range, non-object
+config. Identical feeder re-add is idempotent (200, created=false); a
+conflicting re-add is refused — use POST /api/feeders/update for an explicit,
+audited correction (200, updated=true/false).
 
 Billing job payload: {"site_id", "period": "YYYY-MM", "kwh_by_feeder": {...}} — idempotent per (site, period, feeder); already-billed feeders are skipped and reported.
 

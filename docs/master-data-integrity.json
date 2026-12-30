@@ -1,0 +1,102 @@
+{
+ "legacy_0_7_0_measured": {
+  "impossible_feeders_silently_stored": "23 of 23 (orphan site_id 9999, site_id '1'/True, empty/int/padded feeder_key, subscribers 0/-3/2.5/True/'many'/10^9, ampere_tier 0/-5/NaN/inf/True/'5A', critical_kw -1/NaN, vulnerability -1/1000/NaN)",
+  "impossible_sites_silently_stored": "12 of 12 (name ''/123/None, city 42, lat 999/NaN/'north'/True, lon -999, config list/str/None)",
+  "silent_overwrite_billing": {
+   "before": "feeder-a 24 subscribers x 5A; 2026-12 bill total charged 10700.48",
+   "overwrite": "add_feeder('feeder-a', 240, 15) accepted silently (INSERT OR REPLACE; row id changed)",
+   "after": "2027-01 bill total charged 13693.28 (+2992.80, +28.0%) with no warning anywhere"
+  },
+  "api": "POST /api/sites lat=999 -> 201; POST /api/feeders orphan site + subscribers -3 + tier -5 -> 201; tier NaN -> 201"
+ },
+ "fixed_0_8_0": {
+  "impossible_feeders_refused_by_name": "23 of 23",
+  "feeders_stored_after_bad": 0,
+  "impossible_sites_refused_by_name": "12 of 12",
+  "sites_stored_after_bad": 0,
+  "bill_2026_12": [
+   "done",
+   10700.48
+  ],
+  "conflicting_readd": "refused: feeder 'feeder-a' already exists on site 1 with different values (subscribers: stored=24, provided=240; ampere_tier: stored=5.0, provided=15.0); refusing to silently overwrite master data \u2014 call update_feeder for an explicit correction",
+  "feeder_a_unchanged": true,
+  "identical_readd_created": false,
+  "feeder_count_after_readds": 6,
+  "bill_2027_01": [
+   "done",
+   10700.48
+  ],
+  "update_applied": true,
+  "feeder_a_subscribers_after_update": 25,
+  "update_audited": true,
+  "invalid_update": "refused: feeder feeder-a ampere_tier must be > 0 and <= 1000, got -5",
+  "nonexistent_feeder": "refused: feeder 'feeder-z' does not exist on site 1; call add_feeder to create it",
+  "nonexistent_site": "refused: site_id 9999 does not exist",
+  "feeder_a_unchanged_after_bad_updates": true,
+  "identical_update_returns": false,
+  "edge_feeder_created": true,
+  "edge_site_id": 1,
+  "api": {
+   "bad_site_lat_999": 400,
+   "good_site": 201,
+   "orphan_feeder": 400,
+   "negative_subscribers": 400,
+   "nan_tier": 400,
+   "good_feeder": [
+    201,
+    {
+     "ok": true,
+     "created": true
+    }
+   ],
+   "identical_readd": [
+    200,
+    {
+     "ok": true,
+     "created": false
+    }
+   ],
+   "conflicting_readd": 400,
+   "explicit_update": [
+    200,
+    {
+     "ok": true,
+     "updated": true
+    }
+   ],
+   "bad_update": 400
+  }
+ },
+ "bars": [
+  {
+   "bar": "B1 every impossible feeder refused by name (MasterDataContractError), 0 stored",
+   "passed": true
+  },
+  {
+   "bar": "B2 every impossible site refused by name, 0 stored",
+   "passed": true
+  },
+  {
+   "bar": "B3 identical feeder re-add idempotent (created=False); conflicting re-add refused, stored feeder unchanged",
+   "passed": true
+  },
+  {
+   "bar": "B4 explicit update_feeder applies a validated correction and audits it; invalid/nonexistent updates refused, stored feeder unchanged",
+   "passed": true
+  },
+  {
+   "bar": "B5 billing control identical to 0.7.0 (10700.48) in both periods despite the refused overwrite attempt",
+   "passed": true
+  },
+  {
+   "bar": "B6 valid edge controls still accepted (vulnerability 0, tier 63A, 1 subscriber, lat/lon bounds, nested config)",
+   "passed": true
+  },
+  {
+   "bar": "B7 API: bad site/feeder/update -> named 400; good -> 201, identical re-add -> 200, explicit update -> 200",
+   "passed": true
+  }
+ ],
+ "screenshot": "docs/screenshots/10-master-data-integrity.png (PIL rendering of real benchmark output)",
+ "headline": "six-city dispatch headline unchanged (declared, not re-run)"
+}
