@@ -613,3 +613,177 @@ def test_api_master_data_named_400_and_update_route(tmp_path):
         assert st.feeders(sid)[0]["subscribers"] == 25
     finally:
         srv.shutdown()
+
+def test_resource_envelope_caps_refused_by_name():
+    # Regression (0.9.0): on 0.8.0 duplicate API strategies each
+    # re-ran the full simulation, ~827k horizon hours fit the 5 MB
+    # body cap, and grid_series(10**7) allocated a 10M list from one
+    # integer. Oversized work is now refused by name before allocation.
+    from munawaba.dispatch import (InputContractError, validate_strategies,
+                                   validate_plan_inputs, MAX_HORIZON_HOURS,
+                                   MAX_GROUPS, MAX_GROUP_HOURS)
+    with pytest.raises(InputContractError, match="MAX_HORIZON_HOURS"):
+        simulate(default_groups(), Assets(), Tariff(),
+                 [0.0] * (MAX_HORIZON_HOURS + 1),
+                 [25.0] * (MAX_HORIZON_HOURS + 1),
+                 [0.0] * (MAX_HORIZON_HOURS + 1))
+    with pytest.raises(InputContractError, match="MAX_GROUPS"):
+        simulate([Group(f"g{i}", 1, 5) for i in range(MAX_GROUPS + 1)],
+                 Assets(), Tariff(), [0.0] * 24, [25.0] * 24, [0.0] * 24)
+    with pytest.raises(InputContractError, match="MAX_GROUP_HOURS"):
+        simulate([Group(f"g{i}", 1, 5) for i in range(100)], Assets(),
+                 Tariff(), [0.0] * 20000, [25.0] * 20000, [0.0] * 20000)
+    with pytest.raises(InputContractError, match="duplicates"):
+        validate_strategies(["munawaba", "munawaba"])
+    with pytest.raises(InputContractError, match="MAX_STRATEGIES"):
+        validate_strategies(["munawaba"] * 20)
+    with pytest.raises(InputContractError, match="unknown strategies"):
+        validate_strategies(["nope"])
+    with pytest.raises(InputContractError, match="grid_series hours"):
+        grid_series(10 ** 9)
+    with pytest.raises(InputContractError, match="hours_per_day"):
+        grid_series(24, hours_per_day=2_000_000)
+    with pytest.raises(InputContractError, match="grid_series hours"):
+        grid_series(-5)
+    with pytest.raises(InputContractError, match="fuel_refill_monthly"):
+        simulate(default_groups(), Assets(), Tariff(), [0.0] * 24,
+                 [25.0] * 24, [0.0] * 24, fuel_refill_monthly="lots")
+    # Boundaries accepted: caps themselves validate / run.
+    assert validate_strategies(list(STRATEGIES)) == list(STRATEGIES)
+    assert len(grid_series(MAX_HORIZON_HOURS, 24)) == MAX_HORIZON_HOURS
+    validate_plan_inputs([Group(f"g{i}", 1, 5) for i in range(MAX_GROUPS)],
+                         Assets(), [0.0] * 24, [25.0] * 24, [0.0] * 24,
+                         "munawaba", None, 0)
+    r = simulate(default_groups(), Assets(), Tariff(), [500.0] * 48,
+                 [30.0] * 48, [0.0] * 48, "load_following")
+    assert r.hours == 48
+
+def test_telemetry_limit_and_batch_envelope(tmp_path):
+    # Regression (0.9.0): limit=-1 read the whole table on 0.8.0 and
+    # limit=2.5 crashed with a bare sqlite error; one ingest batch
+    # built an unbounded IN (...) placeholder list.
+    from munawaba.store import (TelemetryContractError, MAX_TELEMETRY_BATCH,
+                                MAX_TELEMETRY_LIMIT)
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("hood", "sanaa", 15.37, 44.19, {})
+    assert st.ingest_telemetry(sid, [{"ts": i, "ghi": 100.0}
+                                     for i in range(600)]) == 600
+    for bad in (-1, 0, 2.5, "x", None, MAX_TELEMETRY_LIMIT + 1):
+        with pytest.raises(TelemetryContractError, match="limit"):
+            st.telemetry(sid, limit=bad)
+    assert len(st.telemetry(sid, limit=MAX_TELEMETRY_LIMIT)) == 600
+    with pytest.raises(TelemetryContractError, match="MAX_TELEMETRY_BATCH"):
+        st.ingest_telemetry(sid, [{"ts": 1000 + i}
+                                  for i in range(MAX_TELEMETRY_BATCH + 1)])
+    assert st.stats()["telemetry"] == 600  # refused batch stored nothing
+    # Chunked stored-row lookup: a conflict beyond the first chunk is
+    # still refused atomically.
+    with pytest.raises(TelemetryContractError, match="conflicts"):
+        st.ingest_telemetry(sid, [{"ts": 5000 + i, "ghi": 1.0}
+                                  for i in range(550)]
+                            + [{"ts": 599, "ghi": 999.0}])
+    assert st.stats()["telemetry"] == 600
+
+def test_forecast_and_drain_envelope(tmp_path):
+    # Regression (0.9.0): a 10-value history silently returned a
+    # 10-value 'next day' and a string history crashed the API door;
+    # drain(max_jobs=-1) silently returned [].
+    from munawaba.solar import ForecastContractError
+    from munawaba.worker import MAX_DRAIN_JOBS
+    with pytest.raises(ForecastContractError, match="MIN_FORECAST_HISTORY"):
+        forecast_next_day([500.0] * 10)
+    with pytest.raises(ForecastContractError, match="ghi_hist"):
+        forecast_next_day("x" * 100)
+    with pytest.raises(ForecastContractError, match="MAX_FORECAST_HISTORY"):
+        forecast_next_day([500.0] * 87601)
+    with pytest.raises(ForecastContractError, match="ghi_hist"):
+        forecast_next_day([500.0] * 23 + [float("nan")])
+    assert len(forecast_next_day([500.0] * 87600)) == 24  # boundary
+    assert len(forecast_next_day([500.0] * 24)) == 24     # boundary
+    st = Store(str(tmp_path / "t.db"))
+    for bad in (-1, 2.5, "x", MAX_DRAIN_JOBS + 1):
+        with pytest.raises(ValueError, match="max_jobs"):
+            drain(st, max_jobs=bad)
+    assert drain(st, max_jobs=0) == []
+    assert drain(st, max_jobs=MAX_DRAIN_JOBS) == []  # boundary, empty queue
+
+def test_api_resource_envelope_named_400(tmp_path):
+    # Regression (0.9.0): duplicate strategies re-ran the simulation
+    # per entry on 0.8.0 (20 dups: 5.25 s vs 0.30 s, same reply) and
+    # ghi=5/strategies=5/string ghi_hist dropped the connection.
+    import urllib.error
+    from http.server import ThreadingHTTPServer
+    from munawaba.server import make_handler
+    st = Store(str(tmp_path / "t.db"))
+    token = st.create_operator("admin", "pw", "admin")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(st))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    def post(path, payload):
+        r = urllib.request.Request(base + path, method="POST",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer " + token})
+        try:
+            with urllib.request.urlopen(r, timeout=10) as resp:
+                return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    ghi, temp = series(30)
+    try:
+        code, body = post("/api/simulate", {"ghi": ghi, "temp": temp,
+                          "strategies": ["munawaba"] * 20})
+        assert code == 400 and "strategies" in body["error"]
+        code, body = post("/api/simulate", {"ghi": ghi, "temp": temp,
+                          "strategies": ["munawaba", "munawaba"]})
+        assert code == 400 and "duplicates" in body["error"]
+        code, _ = post("/api/simulate", {"ghi": 5, "temp": temp})
+        assert code == 400
+        code, _ = post("/api/simulate", {"ghi": ghi, "temp": temp,
+                                         "strategies": 5})
+        assert code == 400
+        code, body = post("/api/simulate", {"ghi": ghi, "temp": temp,
+                                            "strategies": ["munawaba"]})
+        assert code == 200 and body["munawaba"]["unmet_kwh"] == 6126.7
+        code, body = post("/api/forecast", {"ghi_hist": "x" * 100})
+        assert code == 400 and "ghi_hist" in body["error"]
+        code, _ = post("/api/forecast", {"ghi_hist": [500.0] * 10})
+        assert code == 400
+        code, body = post("/api/forecast", {"ghi_hist": [500.0] * 168})
+        assert code == 200 and len(body["ghi_next_day"]) == 24
+    finally:
+        srv.shutdown()
+
+def test_cli_and_client_envelope_doors():
+    # Regression (0.9.0): CLI duplicate strategies re-ran simulations;
+    # now refused by name with exit 3 before the data file is read.
+    from munawaba.cli import main as cli_main
+    from munawaba.client import MunawabaClient
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["simulate", "--data", "nonexistent.json",
+                  "--strategies", "munawaba,munawaba"])
+    assert exc.value.code == 3
+    client = MunawabaClient("http://127.0.0.1:1", token="t")
+    with pytest.raises(ValueError, match="duplicates"):
+        client.simulate([0.0] * 24, [25.0] * 24,
+                        strategies=["munawaba", "munawaba"])
+    with pytest.raises(ValueError, match="MAX_HORIZON_HOURS"):
+        client.simulate([0.0] * 26281, [25.0] * 26281)
+    with pytest.raises(ValueError, match="ghi_hist"):
+        client.forecast([500.0] * 10)
+    with pytest.raises(ValueError, match="MAX_TELEMETRY_BATCH"):
+        client.ingest(1, [{"ts": i} for i in range(100001)])
+
+def test_control_720_identical_to_0_8_0():
+    # 0.9.0 caps must not move any in-envelope number.
+    ghi, temp = series(30); grid = grid_series(len(ghi))
+    m = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(),
+                 ghi, temp, grid, "munawaba", fuel_refill_monthly=2800)
+    lf = simulate(default_groups(), Assets(fuel_litres=2800), Tariff(),
+                  ghi, temp, grid, "load_following", fuel_refill_monthly=2800)
+    assert (m.unmet_kwh, m.critical_unmet_kwh, m.worst_group_service,
+            m.jain_fairness, m.diesel_starts) == (6126.7, 586.54, 0.746,
+                                                  0.9996, 40)
+    assert (lf.unmet_kwh, lf.critical_unmet_kwh, lf.worst_group_service) \
+        == (6314.6, 657.49, 0.7103)
+    assert forecast_next_day(ghi)[11] == 632.3809523809525
