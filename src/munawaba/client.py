@@ -20,6 +20,11 @@ class MunawabaClient:
         return self._call("POST", "/api/feeders", {"site_id": site_id, "feeder_key": key,
             "subscribers": subscribers, "ampere_tier": tier,
             "critical_kw": critical_kw, "vulnerability": vulnerability})
+    def update_feeder(self, site_id, key, subscribers, tier, critical_kw=0, vulnerability=1.0):
+        """Explicit, audited feeder correction (add_feeder refuses conflicts)."""
+        return self._call("POST", "/api/feeders/update", {"site_id": site_id, "feeder_key": key,
+            "subscribers": subscribers, "ampere_tier": tier,
+            "critical_kw": critical_kw, "vulnerability": vulnerability})
     def ingest(self, site_id, rows):
         return self._call("POST", "/api/telemetry", {"site_id": site_id, "rows": rows})
     def enqueue(self, kind, payload):

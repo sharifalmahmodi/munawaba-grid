@@ -8,6 +8,78 @@ class TelemetryContractError(ValueError):
     or a conflicting duplicate (a correction is never silently dropped
     or silently overwritten)."""
 
+class MasterDataContractError(ValueError):
+    """Site/feeder master data refused by name (0.8.0): impossible
+    values, an unknown site, or a conflicting re-add. Master data
+    decides billing amounts and allocation weights, so a correction is
+    an explicit, audited update_feeder call — never a silent
+    INSERT OR REPLACE overwrite (on 0.7.0 re-adding feeder-a as
+    240 subscribers x 15A instead of 24 x 5A silently raised the next
+    monthly bill 10,700.48 -> 13,693.28)."""
+
+# Generous physical/contract bounds for master data, consistent with the
+# telemetry ranges: outside them is a typo or a broken client, not a
+# neighborhood. Declared losses: >1e6 subscribers on one feeder, a
+# per-subscriber tier above 1000A, or a vulnerability weight above 10
+# are refused and must be split/modelled differently.
+_MAX_SUBSCRIBERS = 1_000_000
+_MAX_AMPERE_TIER = 1000.0
+_MAX_VULNERABILITY = 10.0
+
+def _master_num(name, value, lo, hi, *, exclusive_lo=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not math.isfinite(value):
+        raise MasterDataContractError(
+            f"{name} must be a finite number, got {value!r}")
+    if (value <= lo if exclusive_lo else value < lo) or value > hi:
+        op = ">" if exclusive_lo else ">="
+        raise MasterDataContractError(
+            f"{name} must be {op} {lo:g} and <= {hi:g}, got {value!r}")
+    return float(value)
+
+def _validate_site(name, city, lat, lon, config):
+    if not isinstance(name, str) or not name.strip() or len(name) > 200:
+        raise MasterDataContractError(
+            f"site name must be a non-empty string (<=200 chars), got {name!r}")
+    if not isinstance(city, str) or len(city) > 200:
+        raise MasterDataContractError(
+            f"site city must be a string (<=200 chars), got {city!r}")
+    lat = _master_num("site lat", lat, -90.0, 90.0)
+    lon = _master_num("site lon", lon, -180.0, 180.0)
+    if not isinstance(config, dict) \
+            or not all(isinstance(k, str) for k in config):
+        raise MasterDataContractError(
+            f"site config must be an object with string keys, got {config!r}")
+    try:
+        json.dumps(config)
+    except (TypeError, ValueError) as e:
+        raise MasterDataContractError(
+            f"site config must be JSON-serializable: {e}") from e
+    return lat, lon
+
+def _validate_feeder(site_id, key, subscribers, tier, critical_kw,
+                     vulnerability):
+    if isinstance(site_id, bool) or not isinstance(site_id, int):
+        raise MasterDataContractError(
+            f"site_id must be an integer, got {site_id!r}")
+    if not isinstance(key, str) or not key or key != key.strip() \
+            or len(key) > 128:
+        raise MasterDataContractError(
+            f"feeder_key must be a non-empty string without surrounding "
+            f"whitespace (<=128 chars), got {key!r}")
+    if isinstance(subscribers, bool) or not isinstance(subscribers, int) \
+            or not 1 <= subscribers <= _MAX_SUBSCRIBERS:
+        raise MasterDataContractError(
+            f"feeder {key} subscribers must be an integer in "
+            f"[1, {_MAX_SUBSCRIBERS}], got {subscribers!r}")
+    tier = _master_num(f"feeder {key} ampere_tier", tier, 0.0,
+                       _MAX_AMPERE_TIER, exclusive_lo=True)
+    critical_kw = _master_num(f"feeder {key} critical_kw", critical_kw,
+                              0.0, float("inf"))
+    vulnerability = _master_num(f"feeder {key} vulnerability", vulnerability,
+                                0.0, _MAX_VULNERABILITY)
+    return tier, critical_kw, vulnerability
+
 _TELEMETRY_FIELDS = {"ts", "ghi", "temp", "grid_kw", "soc", "diesel_kw"}
 # Generous physical ranges, consistent with the dispatch input contract
 # (ghi/temp) — a sensor outside them is broken, not extreme weather.
@@ -95,14 +167,80 @@ class Store:
     # sites / feeders / telemetry
     @_locked
     def create_site(self, name, city, lat, lon, config: dict):
+        lat, lon = _validate_site(name, city, lat, lon, config)
         cur = self.db.execute("INSERT INTO sites(name,city,lat,lon,config,created) VALUES(?,?,?,?,?,?)",
                               (name, city, lat, lon, json.dumps(config), time.time()))
         self.db.commit(); return cur.lastrowid
+    def _require_site(self, site_id):
+        if not self.db.execute("SELECT 1 FROM sites WHERE id=?",
+                               (site_id,)).fetchone():
+            raise MasterDataContractError(f"site_id {site_id} does not exist")
+    @staticmethod
+    def _feeder_conflicts(row, subscribers, tier, critical_kw, vulnerability):
+        return [f"{field}: stored={row[field]!r}, provided={provided!r}"
+                for field, provided in
+                (("subscribers", subscribers), ("ampere_tier", tier),
+                 ("critical_kw", critical_kw),
+                 ("vulnerability", vulnerability))
+                if row[field] != provided]
     @_locked
     def add_feeder(self, site_id, key, subscribers, tier, critical_kw=0.0, vulnerability=1.0):
-        self.db.execute("INSERT OR REPLACE INTO feeders(site_id,feeder_key,subscribers,ampere_tier,critical_kw,vulnerability) VALUES(?,?,?,?,?,?)",
+        """Add a feeder; returns True if created, False if an identical
+        feeder already exists (idempotent re-add). A conflicting re-add
+        is refused by name with stored data untouched — use
+        update_feeder for a deliberate, audited correction."""
+        tier, critical_kw, vulnerability = _validate_feeder(
+            site_id, key, subscribers, tier, critical_kw, vulnerability)
+        self._require_site(site_id)
+        row = self.db.execute(
+            "SELECT * FROM feeders WHERE site_id=? AND feeder_key=?",
+            (site_id, key)).fetchone()
+        if row is not None:
+            conflicts = self._feeder_conflicts(
+                row, subscribers, tier, critical_kw, vulnerability)
+            if conflicts:
+                raise MasterDataContractError(
+                    f"feeder {key!r} already exists on site {site_id} with "
+                    f"different values ({'; '.join(conflicts)}); refusing "
+                    f"to silently overwrite master data — call "
+                    f"update_feeder for an explicit correction")
+            return False
+        self.db.execute("INSERT INTO feeders(site_id,feeder_key,subscribers,ampere_tier,critical_kw,vulnerability) VALUES(?,?,?,?,?,?)",
                         (site_id, key, subscribers, tier, critical_kw, vulnerability))
-        self.db.commit()
+        self.db.commit(); return True
+    @_locked
+    def update_feeder(self, site_id, key, subscribers, tier, critical_kw=0.0, vulnerability=1.0):
+        """Explicit feeder correction; returns True if applied, False if
+        the stored feeder already has exactly these values. Validated
+        like add_feeder, refused by name for an unknown site/feeder,
+        and audited with old -> new values."""
+        tier, critical_kw, vulnerability = _validate_feeder(
+            site_id, key, subscribers, tier, critical_kw, vulnerability)
+        self._require_site(site_id)
+        row = self.db.execute(
+            "SELECT * FROM feeders WHERE site_id=? AND feeder_key=?",
+            (site_id, key)).fetchone()
+        if row is None:
+            raise MasterDataContractError(
+                f"feeder {key!r} does not exist on site {site_id}; "
+                f"call add_feeder to create it")
+        if not self._feeder_conflicts(row, subscribers, tier, critical_kw,
+                                      vulnerability):
+            return False
+        old = {f: row[f] for f in ("subscribers", "ampere_tier",
+                                   "critical_kw", "vulnerability")}
+        new = {"subscribers": subscribers, "ampere_tier": tier,
+               "critical_kw": critical_kw, "vulnerability": vulnerability}
+        self.db.execute(
+            "UPDATE feeders SET subscribers=?,ampere_tier=?,critical_kw=?,"
+            "vulnerability=? WHERE site_id=? AND feeder_key=?",
+            (subscribers, tier, critical_kw, vulnerability, site_id, key))
+        self.db.execute(
+            "INSERT INTO audit(actor,action,detail,created) VALUES(?,?,?,?)",
+            ("store", "update_feeder",
+             json.dumps({"site_id": site_id, "feeder_key": key,
+                         "old": old, "new": new}), time.time()))
+        self.db.commit(); return True
     @_locked
     def feeders(self, site_id):
         return [dict(r) for r in self.db.execute("SELECT * FROM feeders WHERE site_id=?", (site_id,))]

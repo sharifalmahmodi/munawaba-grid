@@ -9,7 +9,7 @@ from .domain import Assets, Group, Tariff, default_groups
 from .dispatch import simulate, grid_series, STRATEGIES, InputContractError
 from .billing import monthly_bill, BillingContractError
 from .solar import forecast_next_day
-from .store import TelemetryContractError
+from .store import TelemetryContractError, MasterDataContractError
 from .worker import drain
 
 CONSOLE = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -115,15 +115,29 @@ def make_handler(store):
             store.audit(op["name"], p, json.dumps(body)[:200])
             if p == "/api/sites":
                 if not self._require(body, "name"): return
-                sid = store.create_site(body["name"], body.get("city", ""), body.get("lat", 0),
-                                        body.get("lon", 0), body.get("config", {}))
+                try:
+                    sid = store.create_site(body["name"], body.get("city", ""), body.get("lat", 0),
+                                            body.get("lon", 0), body.get("config", {}))
+                except MasterDataContractError as e:
+                    return self._send(400, {"error": str(e)})
                 return self._send(201, {"site_id": sid})
-            if p == "/api/feeders":
+            if p in ("/api/feeders", "/api/feeders/update"):
                 if not self._require(body, "site_id", "feeder_key", "subscribers", "ampere_tier"): return
-                store.add_feeder(body["site_id"], body["feeder_key"], body["subscribers"],
-                                 body["ampere_tier"], body.get("critical_kw", 0),
-                                 body.get("vulnerability", 1.0))
-                return self._send(201, {"ok": True})
+                try:
+                    if p == "/api/feeders/update":
+                        updated = store.update_feeder(
+                            body["site_id"], body["feeder_key"], body["subscribers"],
+                            body["ampere_tier"], body.get("critical_kw", 0),
+                            body.get("vulnerability", 1.0))
+                        return self._send(200, {"ok": True, "updated": updated})
+                    created = store.add_feeder(
+                        body["site_id"], body["feeder_key"], body["subscribers"],
+                        body["ampere_tier"], body.get("critical_kw", 0),
+                        body.get("vulnerability", 1.0))
+                except MasterDataContractError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(201 if created else 200,
+                                  {"ok": True, "created": created})
             if p == "/api/telemetry":
                 if not self._require(body, "site_id", "rows"): return
                 try:
