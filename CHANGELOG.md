@@ -1,4 +1,35 @@
 # Changelog
+## 0.8.0 — 2026-12-30
+- Master-data integrity: site/feeder creation — the config that decides
+  billing amounts and allocation weights — now refuses impossible or
+  conflicting values by name (MasterDataContractError; API 400).
+  Measured on 0.7.0: 23 of 23 impossible feeders silently stored
+  (orphan site_id 9999, site_id '1'/True, empty/int/padded feeder_key,
+  subscribers 0/-3/2.5/True/'many'/10^9, ampere_tier 0/-5/NaN/inf/
+  True/'5A', critical_kw -1/NaN, vulnerability -1/1000/NaN) and 12 of
+  12 impossible sites (name ''/123/None, city 42, lat 999/NaN/'north'/
+  True, lon -999, config list/str/None); API returned 201 for all.
+- No silent overwrite: add_feeder used INSERT OR REPLACE, so re-adding
+  feeder-a as 240 subscribers x 15A instead of 24 x 5A silently raised
+  the next monthly bill 10,700.48 -> 13,693.28 (+28.0%). Now an
+  identical re-add is idempotent (created=False, API 200), a conflicting
+  re-add is refused with stored data untouched, and corrections go
+  through explicit update_feeder / POST /api/feeders/update (validated,
+  audited old -> new; SDK client.update_feeder). Billing control
+  identical in both periods (10,700.48) despite the refused overwrite.
+- Declared bounds/losses: subscribers 1..1,000,000 per feeder,
+  ampere_tier (0, 1000], vulnerability [0, 10], lat/lon physical
+  ranges, config must be a JSON object; values beyond them are refused
+  and must be split/modelled differently. Residuals: plausible-but-wrong
+  values within bounds (tier 50 typed for 5) cannot be detected — the
+  contract catches impossible/conflicting, not intent; invalid rows
+  already in a pre-0.8.0 database are not migrated or refused at open
+  (downstream plan/billing contracts still catch most), and past silent
+  overwrites are unrecoverable. Audit:
+  scripts/master_data_integrity_benchmark.py,
+  docs/master-data-integrity.json, screenshot 10 (PIL rendering of real
+  benchmark output). Dispatch headline unchanged (declared, not
+  re-run). 37 tests.
 ## 0.7.0 — 2026-12-29
 - Telemetry integrity: ingest preflights the whole batch before any
   write and refuses by name (TelemetryContractError; API

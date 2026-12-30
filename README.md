@@ -24,6 +24,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![Job-claim integrity audit](docs/screenshots/07-job-integrity.png)
 ![CI dispatch-equity gate](docs/screenshots/08-ci-gate.png)
 ![Telemetry integrity audit](docs/screenshots/09-telemetry-integrity.png)
+![Master-data integrity audit](docs/screenshots/10-master-data-integrity.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -135,6 +136,32 @@ docker compose up                                               # API + worker
   Dispatch headline unchanged (declared, not re-run). Audit:
   `scripts/telemetry_integrity_benchmark.py`,
   `docs/telemetry-integrity.json`.
+- **Master-data integrity (0.8.0):** site/feeder config — the data that
+  decides billing amounts and allocation weights — had no contract while
+  telemetry, billing payloads and plan inputs all did. On 0.7.0, 23 of
+  23 impossible feeders and 12 of 12 impossible sites were silently
+  stored (orphan site_id, subscribers −3/2.5/`'many'`/10⁹, tier NaN,
+  lat 999, config as a list), the API returned 201 for all of them, and
+  `add_feeder`'s INSERT OR REPLACE silently overwrote feeder-a
+  24×5A → 240×15A, raising the next monthly bill 10,700.48 → 13,693.28
+  (+28.0%) with no warning. Creation now refuses impossible or
+  conflicting values by name (`MasterDataContractError`, API 400):
+  unknown site, non-integer/bool/out-of-bound subscribers
+  (1..1,000,000), tier outside (0, 1000], negative/NaN critical load,
+  vulnerability outside [0, 10], padded/empty feeder keys, lat/lon
+  outside physical ranges, non-object config. An identical re-add is
+  idempotent (`created=False`, API 200); a conflicting re-add is refused
+  with stored data untouched; legitimate corrections go through explicit
+  `update_feeder` / `POST /api/feeders/update`, validated and audited
+  old → new. Billing control is identical in both periods (10,700.48)
+  despite the refused overwrite. Declared residuals: plausible-but-wrong
+  values within bounds cannot be detected (the contract catches
+  impossible/conflicting, not intent), and invalid rows already in a
+  pre-0.8.0 database are not migrated at open. Screenshot 10 is a PIL
+  rendering of the real benchmark output. Dispatch headline unchanged
+  (declared, not re-run). Audit:
+  `scripts/master_data_integrity_benchmark.py`,
+  `docs/master-data-integrity.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
