@@ -1,4 +1,53 @@
 # Changelog
+## 0.9.0 — 2026-12-30
+- Resource envelope: oversized work is refused by name before
+  allocation at every door (SDK InputContractError /
+  TelemetryContractError / ForecastContractError, API 400 naming the
+  field, CLI exit 3, client pre-check, worker job error). Measured
+  on 0.8.0: 20 duplicate API strategies re-ran the same 720 h
+  simulation 20 times (5.253 s vs 0.298 s, identical 463-byte reply;
+  ~450k duplicates fit the 5 MB body cap), ~826,856 horizon hours
+  fit that body cap at ~0.45 ms/h of MPC dispatch (8760 h measured
+  3.95 s), grid_series(10**7) allocated a 10M list in 0.551 s (RSS
+  18->94 MB) from one integer and hours_per_day=2,000,000 looped
+  0.349 s to fill 24 h, telemetry(limit=-1) returned all 20,000
+  stored rows bypassing the 8760 default while limit=2.5/'x'
+  crashed with a bare sqlite IntegrityError, one ingest batch built
+  an unbounded IN (...) placeholder list (this SQLite build refuses
+  >~250k-300k variables, reachable inside the body cap), and API
+  ghi=5 / strategies=5 / string ghi_hist dropped the connection
+  with a bare TypeError; a 10-value forecast history silently
+  returned 10 values as the 'next day'.
+- Named caps (boundaries accepted and measured): MAX_HORIZON_HOURS
+  =26,280 (3 years hourly), MAX_GROUPS=256 feeders,
+  MAX_GROUP_HOURS=1,000,000 feeder-hours per plan, MAX_STRATEGIES=8
+  distinct strategies (duplicates refused), grid_series hours
+  0..26,280 and hours_per_day 0..24, MAX_TELEMETRY_BATCH=100,000
+  with chunked stored-row lookup, MAX_TELEMETRY_LIMIT=87,600,
+  MAX_DRAIN_JOBS=10,000, forecast history 24..87,600 finite GHI
+  values and w_persist in [0, 1], gate scenario series capped at
+  the horizon cap. Client gains simulate/forecast with the same
+  pre-checks before anything is sent. 720 h control byte-identical
+  to 0.8.0 (unmet 6126.7 / 6314.6 kWh).
+- Measured and rejected as input-proportional/safe (documented, not
+  capped for amplification): forecast history length (1M values in
+  0.1 ms; the length bound is a declared consistency cap),
+  drain(max_jobs=10**9) on an empty queue (instant, queue-bounded),
+  subscriber/period scalars, ledger/sites/feeders reads
+  (proportional to stored records; pagination future work), enqueue
+  payload (proportional; API body already capped).
+- Declared breaking losses: duplicate strategies, horizons/feeders/
+  batches/reads beyond the caps, telemetry limit=-1 as 'all rows',
+  sub-day forecast histories, negative grid_series arguments, and
+  non-list series/groups are now refused and must be split, paged
+  or fixed; plan jobs over >256 feeders or >26,280 stored hours
+  fail by name. Residuals: synchronous API simulate at the caps is
+  still seconds-to-minutes of CPU per request (8 strategies x
+  26,280 h), ThreadingHTTPServer thread count is unbounded, and
+  list reads have no pagination yet. Audit:
+  scripts/resource_envelope_benchmark.py, docs/resource-envelope.json,
+  screenshot 11 (PIL rendering of real benchmark output). Dispatch
+  headline unchanged (declared, not re-run). 43 tests.
 ## 0.8.0 — 2026-12-30
 - Master-data integrity: site/feeder creation — the config that decides
   billing amounts and allocation weights — now refuses impossible or

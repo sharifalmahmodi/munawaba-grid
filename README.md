@@ -25,6 +25,7 @@ abolish it. No pilot, users or revenue are claimed yet.
 ![CI dispatch-equity gate](docs/screenshots/08-ci-gate.png)
 ![Telemetry integrity audit](docs/screenshots/09-telemetry-integrity.png)
 ![Master-data integrity audit](docs/screenshots/10-master-data-integrity.png)
+![Resource envelope audit](docs/screenshots/11-resource-envelope.png)
 
 ## The system (very giant, zero dependencies)
 Domain model · adapted solar forecast · **MUNAWABA** dispatch (MPC energy
@@ -162,6 +163,41 @@ docker compose up                                               # API + worker
   (declared, not re-run). Audit:
   `scripts/master_data_integrity_benchmark.py`,
   `docs/master-data-integrity.json`.
+- **Resource envelope (0.9.0):** small inputs used to amplify into
+  unbounded work — 20 duplicate entries in the API `strategies` list
+  re-ran the same 720 h simulation 20 times (measured 5.25 s vs
+  0.30 s, identical reply; ~450k duplicates fit the 5 MB body cap),
+  ~827k horizon hours fit that same body cap at ~0.45 ms of MPC
+  dispatch per hour, `grid_series(10**7)` allocated a 10M list
+  (RSS 18 → 94 MB) from one integer, `telemetry(limit=-1)` bypassed
+  the read cap and materialised the whole table, one ingest batch
+  built an unbounded `IN (...)` placeholder list, and `ghi=5` /
+  `strategies=5` / a string `ghi_hist` dropped the API connection
+  with a bare TypeError. Oversized work is now refused by name
+  *before* allocation at every door (SDK `InputContractError` /
+  `TelemetryContractError` / `ForecastContractError`, API 400 naming
+  the field, CLI exit 3, client pre-check, worker job error) with
+  generous named caps: horizon `MAX_HORIZON_HOURS=26280` (3 years
+  hourly), `MAX_GROUPS=256` feeders, `MAX_GROUP_HOURS=1,000,000`
+  feeder-hours per plan, `MAX_STRATEGIES=8` distinct strategies,
+  telemetry batch `MAX_TELEMETRY_BATCH=100,000` (stored-row lookup
+  chunked), read `MAX_TELEMETRY_LIMIT=87,600`, drain
+  `MAX_DRAIN_JOBS=10,000`, forecast history 24..87,600 values.
+  Boundaries are accepted and measured (26,280 h simulation, 100k-row
+  ingest); the 720 h control is byte-identical to 0.8.0.
+  Candidates measured and rejected as input-proportional: forecast
+  history length (1M values in 0.1 ms — only the last 7 days are
+  read), `drain(max_jobs=10**9)` on an empty queue (instant,
+  queue-bounded), subscriber/period scalars, and ledger/sites/
+  feeders reads (proportional to stored records; pagination is
+  future work). Declared breaking losses: duplicate strategies,
+  horizons/feeders/batches beyond the caps, `limit=-1` meaning "all
+  rows", sub-day forecast histories, and non-list series are now
+  refused and must be split/paged/fixed. Screenshot 11 is a PIL
+  rendering of the real benchmark output. Dispatch headline
+  unchanged (declared, not re-run). Audit:
+  `scripts/resource_envelope_benchmark.py`,
+  `docs/resource-envelope.json`.
 - **Adapted forecast** (Bates–Granger combination): persistence + 7-day
   profile blend, MAE 21.1 W/m² vs 22.6 persistence across six cities;
   clear-sky-index Holt variant rejected with data.
