@@ -480,3 +480,136 @@ def test_api_telemetry_bad_rows_named_400(tmp_path):
         assert st.stats()["telemetry"] == 1
     finally:
         srv.shutdown()
+
+def test_master_data_contract_refuses_impossible_feeders_and_sites(tmp_path):
+    # Regression (0.8.0): on 0.7.0 all 23 impossible feeders and 12
+    # impossible sites probed were silently stored (orphan site_id,
+    # subscribers -3/2.5/'many', tier NaN, lat 999, config list...).
+    from munawaba.store import MasterDataContractError
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    bad_feeders = [(9999, "f", 10, 5), ("1", "f", 10, 5), (True, "f", 10, 5),
+                   (sid, "", 10, 5), (sid, 123, 10, 5), (sid, " f ", 10, 5),
+                   (sid, "f", 0, 5), (sid, "f", -3, 5), (sid, "f", 2.5, 5),
+                   (sid, "f", True, 5), (sid, "f", "many", 5),
+                   (sid, "f", 10 ** 9, 5), (sid, "f", 10, 0),
+                   (sid, "f", 10, -5), (sid, "f", 10, float("nan")),
+                   (sid, "f", 10, float("inf")), (sid, "f", 10, True),
+                   (sid, "f", 10, "5A")]
+    for args in bad_feeders:
+        with pytest.raises(MasterDataContractError):
+            st.add_feeder(*args)
+    for crit, vuln in [(-1, 1.0), (float("nan"), 1.0), (0, -1),
+                       (0, 1000), (0, float("nan"))]:
+        with pytest.raises(MasterDataContractError):
+            st.add_feeder(sid, "f", 10, 5, critical_kw=crit, vulnerability=vuln)
+    assert st.stats()["feeders"] == 0
+    bad_sites = [("", "sanaa", 15, 44, {}), (123, "sanaa", 15, 44, {}),
+                 (None, "sanaa", 15, 44, {}), ("x", 42, 15, 44, {}),
+                 ("x", "sanaa", 999, 44, {}), ("x", "sanaa", 15, -999, {}),
+                 ("x", "sanaa", float("nan"), 44, {}),
+                 ("x", "sanaa", "north", 44, {}), ("x", "sanaa", True, 44, {}),
+                 ("x", "sanaa", 15, 44, [1]), ("x", "sanaa", 15, 44, "cfg"),
+                 ("x", "sanaa", 15, 44, None)]
+    for args in bad_sites:
+        with pytest.raises(MasterDataContractError):
+            st.create_site(*args)
+    assert st.stats()["sites"] == 1
+    # valid edge controls still accepted
+    edge = st.create_site("edge", "", -90, 180, {"nested": {"a": [1, 2]}})
+    assert st.add_feeder(edge, "only", 1, 63, critical_kw=0,
+                         vulnerability=0) is True
+
+def test_feeder_readd_conflict_refused_billing_unchanged(tmp_path):
+    # Regression (0.8.0): INSERT OR REPLACE silently overwrote feeder-a
+    # 24x5A -> 240x15A and the next bill rose 10,700.48 -> 13,693.28.
+    from munawaba.store import MasterDataContractError
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    for g in default_groups():
+        assert st.add_feeder(sid, g.id, g.subscribers, g.ampere_tier,
+                             g.critical_kw, g.vulnerability) is True
+    kwh = {g.id: 3000 for g in default_groups()}
+    def bill(period):
+        before = len(st.ledger_entries())
+        st.enqueue("billing", {"site_id": sid, "period": period,
+                               "kwh_by_feeder": kwh})
+        assert drain(st)[0]["status"] == "done"
+        return -sum(e["amount"] for e in st.ledger_entries()[before:])
+    assert round(bill("2026-12"), 2) == 10700.48
+    with pytest.raises(MasterDataContractError, match="update_feeder"):
+        st.add_feeder(sid, "feeder-a", 240, 15, critical_kw=1.5,
+                      vulnerability=1.4)
+    feeder_a = [f for f in st.feeders(sid) if f["feeder_key"] == "feeder-a"][0]
+    assert feeder_a["subscribers"] == 24 and feeder_a["ampere_tier"] == 5.0
+    assert st.add_feeder(sid, "feeder-b", 22, 5, critical_kw=0.0,
+                         vulnerability=1.3) is False  # identical: idempotent
+    assert st.stats()["feeders"] == 6
+    assert round(bill("2027-01"), 2) == 10700.48
+
+def test_update_feeder_explicit_correction_audited_and_validated(tmp_path):
+    from munawaba.store import MasterDataContractError
+    st = Store(str(tmp_path / "t.db"))
+    sid = st.create_site("حي", "sanaa", 15.37, 44.19, {})
+    st.add_feeder(sid, "feeder-a", 24, 5, critical_kw=1.5, vulnerability=1.4)
+    assert st.update_feeder(sid, "feeder-a", 25, 5, critical_kw=1.5,
+                            vulnerability=1.4) is True
+    assert st.feeders(sid)[0]["subscribers"] == 25
+    audits = st.db.execute(
+        "SELECT action, detail FROM audit WHERE action='update_feeder'"
+    ).fetchall()
+    assert len(audits) == 1 and '"subscribers": 24' in audits[0]["detail"]
+    assert st.update_feeder(sid, "feeder-a", 25, 5, critical_kw=1.5,
+                            vulnerability=1.4) is False  # identical: no-op
+    for args in [(sid, "feeder-a", 25, -5), (sid, "feeder-z", 10, 5),
+                 (9999, "feeder-a", 10, 5)]:
+        with pytest.raises(MasterDataContractError):
+            st.update_feeder(*args)
+    assert st.feeders(sid)[0]["subscribers"] == 25
+
+def test_api_master_data_named_400_and_update_route(tmp_path):
+    # Regression (0.8.0): bad site/feeder returned 201 on 0.7.0.
+    import urllib.error
+    from http.server import ThreadingHTTPServer
+    from munawaba.server import make_handler
+    st = Store(str(tmp_path / "t.db"))
+    token = st.create_operator("admin", "pw", "admin")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(st))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    def post(path, payload):
+        r = urllib.request.Request(base + path, method="POST",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": "Bearer " + token})
+        try:
+            with urllib.request.urlopen(r, timeout=10) as resp:
+                return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    try:
+        code, body = post("/api/sites", {"name": "x", "lat": 999, "lon": 44})
+        assert code == 400 and "lat" in body["error"]
+        code, body = post("/api/sites", {"name": "حي", "city": "sanaa",
+                                         "lat": 15.37, "lon": 44.19})
+        assert code == 201; sid = body["site_id"]
+        feeder = {"site_id": sid, "feeder_key": "feeder-a", "subscribers": 24,
+                  "ampere_tier": 5, "critical_kw": 1.5, "vulnerability": 1.4}
+        code, body = post("/api/feeders", {**feeder, "site_id": 9999})
+        assert code == 400 and "does not exist" in body["error"]
+        code, _ = post("/api/feeders", {**feeder, "subscribers": -3})
+        assert code == 400
+        code, body = post("/api/feeders", feeder)
+        assert code == 201 and body["created"] is True
+        code, body = post("/api/feeders", feeder)
+        assert code == 200 and body["created"] is False
+        code, body = post("/api/feeders", {**feeder, "subscribers": 240,
+                                           "ampere_tier": 15})
+        assert code == 400 and "update_feeder" in body["error"]
+        code, body = post("/api/feeders/update", {**feeder, "subscribers": 25})
+        assert code == 200 and body["updated"] is True
+        code, _ = post("/api/feeders/update", {**feeder, "ampere_tier": -5})
+        assert code == 400
+        assert st.feeders(sid)[0]["subscribers"] == 25
+    finally:
+        srv.shutdown()
