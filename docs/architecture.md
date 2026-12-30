@@ -15,6 +15,11 @@ Layers (all Python stdlib, self-hostable on a $5 VPS or a laptop in the neighbor
 - **Worker** (`worker.py`): plan + billing jobs, alert generation, failure isolation.
 - **API + console** (`server.py`): REST, Arabic RTL ops console, /health, /metrics.
 - **SDK + CLI** (`client.py`, `cli.py`): init/seed/simulate/bill/serve/worker/backup.
+- **Resource envelope (0.9.0)**: named caps (horizon 26,280 h, 256 feeders,
+  1M feeder-hours, 8 distinct strategies, 100k telemetry batch, 87,600 read
+  limit, 10k drain, forecast history 24..87,600) refused by name before
+  allocation at SDK/API/CLI/client/worker doors; audit
+  `scripts/resource_envelope_benchmark.py`.
 - **Deploy**: Dockerfile + compose (API + worker services, named volume).
 
 Data flow: telemetry ingest (contract-checked) → worker plan job (refuses

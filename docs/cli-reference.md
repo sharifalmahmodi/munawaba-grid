@@ -31,3 +31,13 @@ CLI seed exit 3). Identical re-ingest is idempotent (returns 0 new
 rows); a stored NULL vs a provided value counts as a conflict.
 Plan jobs require non-empty, consecutive-hourly telemetry and fail by
 name on gaps (missing count + first gap ts range).
+
+Resource envelope (0.9.0): oversized work is refused by name before
+allocation — API 400 naming the field, CLI exit 3. Caps:
+MAX_HORIZON_HOURS=26280, MAX_GROUPS=256, MAX_GROUP_HOURS=1000000
+feeder-hours, MAX_STRATEGIES=8 distinct strategies (duplicates
+refused), MAX_TELEMETRY_BATCH=100000 rows per ingest,
+MAX_TELEMETRY_LIMIT=87600 rows per read (limit=-1 no longer means
+'all rows'), MAX_DRAIN_JOBS=10000, forecast ghi_hist 24..87600
+values. Split windows/sites/batches beyond the caps. The SDK client
+checks the same caps before sending (client.simulate/forecast).

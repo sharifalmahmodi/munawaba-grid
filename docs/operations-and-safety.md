@@ -19,3 +19,11 @@
 - Threat model: operator account compromise (audit + roles), ledger tampering
   (hash chain), telemetry spoofing (token-gated ingest; physical ranges and site
   existence validated at ingest since 0.7.0).
+- Resource envelope (0.9.0): one request/job cannot amplify into
+  unbounded work — duplicate strategies, over-cap horizons/feeders/
+  batches/reads are refused by name before allocation (caps in
+  docs/cli-reference.md). Residuals: a synchronous API simulate at
+  the caps is still seconds-to-minutes of CPU, the HTTP server's
+  thread count is unbounded, and ledger/sites/feeders reads have no
+  pagination yet — run behind a reverse proxy with timeouts and
+  connection limits in production.

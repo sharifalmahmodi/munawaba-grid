@@ -1,0 +1,233 @@
+{
+ "legacy_0_8_0_measured": {
+  "api_duplicate_strategies": "POST /api/simulate 720 h, strategies=['munawaba'] x20: 5.253 s vs 0.298 s for one entry, identical 463-byte reply (each duplicate re-ran the full simulation; ~450k duplicates fit in the 5 MB body cap)",
+  "horizon_in_body_cap": "~826,856 horizon hours of minimal JSON zeros fit the 5 MB API body cap; simulate costs ~0.45 ms/h (8760 h munawaba measured 3.95 s) -> ~6 min CPU per strategy from one request, no cap at any door",
+  "grid_series": "grid_series(10**7): 10M list in 0.551 s, RSS 18->94 MB from one integer; grid_series(24, hours_per_day=2_000_000) looped 0.349 s to fill 24 h; negative hours/hours_per_day silently returned []/zeros",
+  "telemetry_limit": "telemetry(limit=-1) returned all 20,000 stored rows (bypassing the 8760 default); limit=2.5/'x'/None crashed with bare sqlite IntegrityError",
+  "ingest_batch": "no batch cap; one IN (...) placeholder per row \u2014 this SQLite build refuses >~250k-300k variables, reachable by a minimal-row batch inside the 5 MB body cap (dropped connection, uncaught OperationalError)",
+  "dropped_connections": "API ghi=5, strategies=5 and ghi_hist as a string each dropped the connection (bare TypeError, no error body); forecast of a 10-value history silently returned 10 values as the 'next day'; fuel_refill_monthly='lots' crashed simulate with a bare TypeError",
+  "rejected_candidates": "forecast_next_day(1M history) 0.1 ms; drain(max_jobs=10**9) on empty queue instant; subscribers/period scalars allocate nothing; ledger/sites/feeders reads proportional to stored records"
+ },
+ "fixed_0_9_0": {
+  "refusals": {
+   "horizon_26281": [
+    "InputContractError: horizon 26281 hours exceeds the resource-envelope cap MAX_HORIZON_HOURS=26280 (3 years hourly); split the plan into windows",
+    0.52
+   ],
+   "feeders_257": [
+    "InputContractError: groups has 257 feeders, above the resource-envelope cap MAX_GROUPS=256; split the site or aggregate feeders",
+    0.2
+   ],
+   "feeder_hours_over": [
+    "InputContractError: plan work 20000 hours x 100 feeders = 2000000 feeder-hours exceeds the resource-envelope cap MAX_GROUP_HOURS=1000000; shorten the horizon or split the site",
+    0.26
+   ],
+   "strategies_dup": [
+    "InputContractError: strategies contains duplicates ['munawaba', 'munawaba']; each strategy runs once per request \u2014 remove the duplicates",
+    0.02
+   ],
+   "strategies_20": [
+    "InputContractError: strategies has 20 entries, above the resource-envelope cap MAX_STRATEGIES=8; refusing before any simulation runs",
+    0.0
+   ],
+   "strategies_unknown": [
+    "InputContractError: unknown strategies ['nope']; expected entries from ('munawaba', 'load_following', 'cycle_charging', 'greedy_rich_first', 'proportional_static', 'munawaba_no_debt', 'munawaba_no_mpc', 'munawaba_no_lookahead')",
+    0.01
+   ],
+   "grid_hours_1e9": [
+    "InputContractError: grid_series hours must be an integer in [0, MAX_HORIZON_HOURS=26280], got 1000000000",
+    0.01
+   ],
+   "grid_hours_per_day_2e6": [
+    "InputContractError: grid_series hours_per_day must be a number in [0, 24], got 2000000",
+    0.01
+   ],
+   "grid_hours_negative": [
+    "InputContractError: grid_series hours must be an integer in [0, MAX_HORIZON_HOURS=26280], got -5",
+    0.0
+   ],
+   "telemetry_limit_minus1": [
+    "TelemetryContractError: telemetry limit must be an integer in [1, MAX_TELEMETRY_LIMIT=87600], got -1 (limit=-1 no longer means 'all rows')",
+    0.02
+   ],
+   "telemetry_limit_float": [
+    "TelemetryContractError: telemetry limit must be an integer in [1, MAX_TELEMETRY_LIMIT=87600], got 2.5 (limit=-1 no longer means 'all rows')",
+    0.01
+   ],
+   "telemetry_limit_over": [
+    "TelemetryContractError: telemetry limit must be an integer in [1, MAX_TELEMETRY_LIMIT=87600], got 87601 (limit=-1 no longer means 'all rows')",
+    0.0
+   ],
+   "ingest_batch_over": [
+    "TelemetryContractError: telemetry batch has 100001 rows, above the resource-envelope cap MAX_TELEMETRY_BATCH=100000; split the batch",
+    0.21
+   ],
+   "drain_negative": [
+    "ValueError: max_jobs must be an integer in [0, MAX_DRAIN_JOBS=10000], got -1",
+    0.01
+   ],
+   "drain_over": [
+    "ValueError: max_jobs must be an integer in [0, MAX_DRAIN_JOBS=10000], got 10001",
+    0.0
+   ],
+   "forecast_short": [
+    "ForecastContractError: ghi_hist has 10 values; at least MIN_FORECAST_HISTORY=24 (one day) are required for a next-day forecast",
+    0.01
+   ],
+   "forecast_string": [
+    "ForecastContractError: ghi_hist must be a list of hourly GHI numbers, got str",
+    0.0
+   ],
+   "forecast_over": [
+    "ForecastContractError: ghi_hist has 87601 values, above the resource-envelope cap MAX_FORECAST_HISTORY=87600; pass a recent window",
+    0.39
+   ],
+   "fuel_refill_string": [
+    "InputContractError: fuel_refill_monthly must be a finite number, got 'lots'",
+    0.03
+   ]
+  },
+  "telemetry_stored_after_refused_batch": 0,
+  "boundary_horizon": {
+   "hours": 26280,
+   "unmet_kwh": 624231.3,
+   "seconds": 4.06
+  },
+  "boundary_feeders_validated": 256,
+  "boundary_strategies": [
+   "munawaba",
+   "load_following",
+   "cycle_charging",
+   "greedy_rich_first",
+   "proportional_static",
+   "munawaba_no_debt",
+   "munawaba_no_mpc",
+   "munawaba_no_lookahead"
+  ],
+  "boundary_grid_series": 26280,
+  "boundary_ingest_batch": 100000,
+  "boundary_ingest_seconds": 0.67,
+  "boundary_telemetry_limit_rows": 87600,
+  "boundary_drain": [],
+  "boundary_forecast_len": 24,
+  "control_720": {
+   "munawaba": {
+    "strategy": "munawaba",
+    "hours": 720,
+    "diesel_litres": 2800.0,
+    "diesel_starts": 40,
+    "cost_usd": 3314.06,
+    "demand_kwh": 25831.7,
+    "served_kwh": 19705.0,
+    "unmet_kwh": 6126.7,
+    "critical_unmet_kwh": 586.54,
+    "worst_group_service": 0.746,
+    "jain_fairness": 0.9996,
+    "battery_throughput_kwh": 10545.8,
+    "co2_kg": 7504.0,
+    "service_by_group": {
+     "feeder-a": 0.7921,
+     "feeder-b": 0.7621,
+     "feeder-c": 0.7673,
+     "feeder-d": 0.7537,
+     "feeder-e": 0.7615,
+     "feeder-f": 0.746
+    }
+   },
+   "load_following": {
+    "strategy": "load_following",
+    "hours": 720,
+    "diesel_litres": 2800.0,
+    "diesel_starts": 14,
+    "cost_usd": 3314.06,
+    "demand_kwh": 25831.7,
+    "served_kwh": 19517.1,
+    "unmet_kwh": 6314.6,
+    "critical_unmet_kwh": 657.49,
+    "worst_group_service": 0.7103,
+    "jain_fairness": 0.9986,
+    "battery_throughput_kwh": 5528.6,
+    "co2_kg": 7504.0,
+    "service_by_group": {
+     "feeder-a": 0.8,
+     "feeder-b": 0.7673,
+     "feeder-c": 0.7733,
+     "feeder-d": 0.7398,
+     "feeder-e": 0.7552,
+     "feeder-f": 0.7103
+    }
+   }
+  },
+  "control_forecast": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   100.76190476190474,
+   215.8095238095238,
+   336.57142857142856,
+   477.33333333333337,
+   632.3809523809525,
+   604.5714285714287,
+   539.5238095238095,
+   448.7619047619048,
+   358.0,
+   252.95238095238096,
+   100.76190476190474,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "control_grid_sha": "6f9716f0e1d10139",
+  "api": {
+   "dup_strategies_20": [
+    400,
+    0.032
+   ],
+   "strategies_int": 400,
+   "ghi_int": 400,
+   "good_simulate": 200,
+   "forecast_string": 400,
+   "forecast_short": 400,
+   "forecast_good": 200,
+   "dup_strategies_error": "strategies contains duplicates ['munawaba', 'munawaba']; each strategy runs once per request \u2014 remove the duplicates"
+  },
+  "cli_dup_strategies_exit": 3,
+  "client_refusals": {
+   "simulate_dup": "InputContractError: strategies contains duplicates ['munawaba', 'munawaba']; each strategy runs once per request \u2014 remove the duplicates",
+   "simulate_horizon": "ValueError: horizon 26281 hours exceeds the resource-envelope cap MAX_HORIZON_HOURS=26280; split the plan into windows",
+   "forecast_short": "ValueError: ghi_hist has 10 values; forecast requires 24..87600 hourly values",
+   "ingest_batch": "ValueError: telemetry batch has 100001 rows, above the resource-envelope cap MAX_TELEMETRY_BATCH=100000; split the batch"
+  }
+ },
+ "bars": [
+  {
+   "bar": "B1 every oversized probe refused by name before allocation/work (horizon, feeders, feeder-hours, strategies, grid_series, telemetry limit/batch, drain, forecast)",
+   "passed": true
+  },
+  {
+   "bar": "B2 API/CLI/client doors refuse by name (API 400 with the field, CLI exit 3, client pre-check) and good requests still succeed",
+   "passed": true
+  },
+  {
+   "bar": "B3 boundaries accepted and measured (26280 h horizon, 256 feeders, 8 strategies, 100k ingest batch, telemetry limit 87600, drain 10000, forecast 87600 history)",
+   "passed": true
+  },
+  {
+   "bar": "B4 controls byte-identical to 0.8.0 (720 h munawaba + load_following, forecast, grid_series)",
+   "passed": true
+  },
+  {
+   "bar": "B5 refusals are fast (<50 ms each) where 0.8.0 spent seconds to minutes or allocated hundreds of MB",
+   "passed": true
+  }
+ ],
+ "screenshot": "PIL unavailable, screenshot skipped",
+ "headline": "six-city dispatch headline unchanged (declared, not re-run)"
+}
