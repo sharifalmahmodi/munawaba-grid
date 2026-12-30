@@ -6,9 +6,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from . import __version__
 from .domain import Assets, Group, Tariff, default_groups
-from .dispatch import simulate, grid_series, STRATEGIES, InputContractError
+from .dispatch import (simulate, grid_series, STRATEGIES,
+                       InputContractError, validate_strategies)
 from .billing import monthly_bill, BillingContractError
-from .solar import forecast_next_day
+from .solar import forecast_next_day, ForecastContractError
 from .store import TelemetryContractError, MasterDataContractError
 from .worker import drain
 
@@ -156,18 +157,35 @@ def make_handler(store):
                     return self._send(400, {"error": str(e)})
             if p == "/api/forecast":
                 if not self._require(body, "ghi_hist"): return
-                return self._send(200, {"ghi_next_day": forecast_next_day(body["ghi_hist"])})
+                try:
+                    return self._send(200, {"ghi_next_day": forecast_next_day(body["ghi_hist"])})
+                except ForecastContractError as e:
+                    return self._send(400, {"error": str(e)})
             if p == "/api/simulate":
                 if not self._require(body, "ghi", "temp"): return
                 ghi, temp = body["ghi"], body["temp"]
-                grid = body.get("grid") or grid_series(len(ghi))
                 groups = default_groups()
                 try:
+                    # Resource envelope (0.9.0): strategies/horizon are
+                    # refused by name before any simulation runs — on
+                    # 0.8.0 duplicate strategies each re-ran the full
+                    # simulation and ghi=5/strategies=5 dropped the
+                    # connection with a bare TypeError.
+                    strategies = validate_strategies(
+                        body.get("strategies", ["munawaba", "load_following"]))
+                    for field, series in (("ghi", ghi), ("temp", temp),
+                                          ("grid", body.get("grid"))):
+                        if series is not None \
+                                and not isinstance(series, list):
+                            raise InputContractError(
+                                f"{field} must be a list of hourly "
+                                f"numbers, got {type(series).__name__}")
+                    grid = body.get("grid") or grid_series(len(ghi))
                     out = {s: simulate(groups, Assets(fuel_litres=body.get("fuel_monthly", 2800)),
                                        Tariff(), ghi, temp, grid, s,
                                        fuel_refill_monthly=body.get("fuel_monthly", 2800),
                                        start_hour=body.get("start_hour", 0)).as_dict()
-                           for s in body.get("strategies", ["munawaba", "load_following"])}
+                           for s in strategies}
                 except InputContractError as e:
                     return self._send(400, {"error": str(e)})
                 return self._send(200, out)

@@ -20,6 +20,44 @@ class InputContractError(ValueError):
     """A plan input is impossible or ambiguous; refused by name (0.3.0)
     instead of silently distorting who gets darkness."""
 
+# Resource envelope (0.9.0): named caps refused BEFORE allocation or
+# simulation work. On 0.8.0 one small request could amplify without
+# bound: 20 duplicate entries in the API strategies list re-ran the
+# same 720 h simulation 20 times (5.25 s vs 0.30 s, identical reply),
+# ~827k horizon hours fit inside the 5 MB API body cap (~0.45 ms of
+# MPC dispatch per hour), and grid_series(10**7) allocated a 10M list
+# from one integer. Caps are generous for a neighborhood twin — three
+# years hourly, 256 feeders, a million feeder-hours of work — and
+# anything beyond them is refused by name and must be split into
+# windows/sites (declared loss, see CHANGELOG 0.9.0).
+MAX_HORIZON_HOURS = 26_280      # 3 years hourly
+MAX_GROUPS = 256                # feeders per simulated site
+MAX_GROUP_HOURS = 1_000_000     # feeder-hours of dispatch work per plan
+MAX_STRATEGIES = len(STRATEGIES)
+
+def validate_strategies(strategies):
+    """A strategies list for one request: 1..MAX_STRATEGIES distinct
+    known strategies. Duplicates are refused by name (0.9.0) instead
+    of silently re-running the same simulation per duplicate entry."""
+    if not isinstance(strategies, (list, tuple)) or not strategies:
+        raise InputContractError(
+            f"strategies must be a non-empty list of strategy names, "
+            f"got {strategies!r}")
+    if len(strategies) > MAX_STRATEGIES:
+        raise InputContractError(
+            f"strategies has {len(strategies)} entries, above the "
+            f"resource-envelope cap MAX_STRATEGIES={MAX_STRATEGIES}; "
+            f"refusing before any simulation runs")
+    unknown = [s for s in strategies if s not in STRATEGIES]
+    if unknown:
+        raise InputContractError(
+            f"unknown strategies {unknown!r}; expected entries from {STRATEGIES}")
+    if len(set(strategies)) != len(strategies):
+        raise InputContractError(
+            f"strategies contains duplicates {list(strategies)!r}; each "
+            f"strategy runs once per request — remove the duplicates")
+    return list(strategies)
+
 def _finite(name, value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) \
             or not math.isfinite(value):
@@ -37,20 +75,60 @@ def _validate_series(name, series, lo, hi=None):
     return out
 
 def validate_plan_inputs(groups, assets, ghi, temp, grid_kw_series,
-                         strategy, forecast_ghi, start_hour):
+                         strategy, forecast_ghi, start_hour,
+                         fuel_refill_monthly=None):
     """0.3.0 plan-input contract. Before it, a -50 W/m2 sensor offset on
     real Sanaa data raised unmet +24.7% and critical unmet +31.6% with no
     warning, a -999 temperature fill value inflated demand 6.5x, NaN and
     negative grid silently rewrote the plan, mismatched lengths crashed
-    with a bare IndexError, and duplicate feeder ids collapsed in dicts."""
+    with a bare IndexError, and duplicate feeder ids collapsed in dicts.
+    0.9.0 adds the resource envelope: horizon/feeder/work caps are
+    checked from lengths alone, before any series is copied or any
+    hour is simulated."""
     if strategy not in STRATEGIES:
         raise InputContractError(f"unknown strategy {strategy!r}; expected one of {STRATEGIES}")
     if isinstance(start_hour, bool) or not isinstance(start_hour, int) \
             or not 0 <= start_hour <= 23:
         raise InputContractError(
             f"start_hour must be an integer in [0, 23], got {start_hour!r}")
-    if not groups:
-        raise InputContractError("groups must not be empty")
+    if fuel_refill_monthly is not None \
+            and _finite("fuel_refill_monthly", fuel_refill_monthly) < 0:
+        raise InputContractError(
+            f"fuel_refill_monthly must be >= 0, got {fuel_refill_monthly!r}")
+    for name, series in (("ghi", ghi), ("temp", temp),
+                         ("grid_kw_series", grid_kw_series)):
+        if not isinstance(series, (list, tuple)):
+            raise InputContractError(
+                f"{name} must be a list of hourly numbers, "
+                f"got {type(series).__name__}")
+    if forecast_ghi is not None \
+            and not isinstance(forecast_ghi, (list, tuple)):
+        raise InputContractError(
+            f"forecast_ghi must be a list of hourly numbers, "
+            f"got {type(forecast_ghi).__name__}")
+    n = len(ghi)
+    if n == 0:
+        raise InputContractError("ghi/temp/grid series must not be empty")
+    if n > MAX_HORIZON_HOURS:
+        raise InputContractError(
+            f"horizon {n} hours exceeds the resource-envelope cap "
+            f"MAX_HORIZON_HOURS={MAX_HORIZON_HOURS} (3 years hourly); "
+            f"split the plan into windows")
+    if not isinstance(groups, (list, tuple)) or not groups:
+        raise InputContractError(
+            f"groups must be a non-empty list of feeders, "
+            f"got {type(groups).__name__}")
+    if len(groups) > MAX_GROUPS:
+        raise InputContractError(
+            f"groups has {len(groups)} feeders, above the "
+            f"resource-envelope cap MAX_GROUPS={MAX_GROUPS}; "
+            f"split the site or aggregate feeders")
+    if n * len(groups) > MAX_GROUP_HOURS:
+        raise InputContractError(
+            f"plan work {n} hours x {len(groups)} feeders = "
+            f"{n * len(groups)} feeder-hours exceeds the "
+            f"resource-envelope cap MAX_GROUP_HOURS={MAX_GROUP_HOURS}; "
+            f"shorten the horizon or split the site")
     ids = [g.id for g in groups]
     if len(set(ids)) != len(ids):
         raise InputContractError(f"duplicate feeder ids: {sorted(ids)}")
@@ -69,9 +147,6 @@ def validate_plan_inputs(groups, assets, ghi, temp, grid_kw_series,
             raise InputContractError(f"assets.{name} must be in (0, 1]")
     if not 0 <= assets.soc_min < assets.soc_max <= 1:
         raise InputContractError("assets soc_min/soc_max must satisfy 0 <= min < max <= 1")
-    n = len(ghi)
-    if n == 0:
-        raise InputContractError("ghi/temp/grid series must not be empty")
     for name, series in (("temp", temp), ("grid_kw_series", grid_kw_series)):
         if len(series) != n:
             raise InputContractError(
@@ -299,7 +374,7 @@ def simulate(groups, assets, tariff, ghi, temp, grid_kw_series, strategy="munawa
     reproduces pre-0.3.0 results exactly."""
     ghi, temp, grid_kw_series, forecast_ghi = validate_plan_inputs(
         groups, assets, ghi, temp, grid_kw_series, strategy, forecast_ghi,
-        start_hour)
+        start_hour, fuel_refill_monthly=fuel_refill_monthly)
     d = Dispatcher(groups, assets, tariff, strategy)
     if fuel_refill_monthly: d.fuel_budget_period = fuel_refill_monthly
     fg = forecast_ghi if forecast_ghi is not None else ghi
@@ -335,7 +410,25 @@ def simulate(groups, assets, tariff, ghi, temp, grid_kw_series, strategy="munawa
         {g.id: round(served_g[g.id]/demand_g[g.id],4) for g in groups})
 
 def grid_series(hours: int, hours_per_day: float = 4.0, seed: int = 7) -> list[float]:
-    """State-grid windows: rotating blocks, some days none (documented model)."""
+    """State-grid windows: rotating blocks, some days none (documented model).
+
+    Resource envelope (0.9.0): hours/hours_per_day are refused by name
+    before the list is allocated or the day loop runs — on 0.8.0
+    grid_series(10**7) built a 10M list (0.55 s, +76 MB RSS) from one
+    integer, hours_per_day=2_000_000 looped 2M times to fill a 24 h
+    series, and negative values silently returned empty/zero series."""
+    if isinstance(hours, bool) or not isinstance(hours, int) \
+            or not 0 <= hours <= MAX_HORIZON_HOURS:
+        raise InputContractError(
+            f"grid_series hours must be an integer in "
+            f"[0, MAX_HORIZON_HOURS={MAX_HORIZON_HOURS}], got {hours!r}")
+    if isinstance(hours_per_day, bool) \
+            or not isinstance(hours_per_day, (int, float)) \
+            or not math.isfinite(hours_per_day) \
+            or not 0 <= hours_per_day <= 24:
+        raise InputContractError(
+            f"grid_series hours_per_day must be a number in [0, 24], "
+            f"got {hours_per_day!r}")
     import random
     rng = random.Random(seed); out = [0.0]*hours
     for day in range(hours // 24 + 1):

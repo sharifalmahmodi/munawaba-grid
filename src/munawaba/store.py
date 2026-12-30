@@ -80,6 +80,18 @@ def _validate_feeder(site_id, key, subscribers, tier, critical_kw,
                                 0.0, _MAX_VULNERABILITY)
     return tier, critical_kw, vulnerability
 
+# Resource envelope (0.9.0): named caps refused before allocation.
+# On 0.8.0 telemetry(limit=-1) silently bypassed the 8760-row default
+# and materialised the whole table (20,000 rows in the probe),
+# limit=2.5/'x' crashed with a bare sqlite IntegrityError, and one
+# ingest batch built an IN (...) placeholder per row with no bound —
+# a minimal-row batch inside the 5 MB API body cap can exceed this
+# SQLite build's variable limit (~250k-300k) and drop the connection.
+# The stored-row lookup is now chunked, and batches/reads beyond the
+# caps are refused by name and must be split/paged (declared loss).
+MAX_TELEMETRY_BATCH = 100_000
+MAX_TELEMETRY_LIMIT = 87_600    # 10 years hourly in one read
+
 _TELEMETRY_FIELDS = {"ts", "ghi", "temp", "grid_kw", "soc", "diesel_kw"}
 # Generous physical ranges, consistent with the dispatch input contract
 # (ghi/temp) — a sensor outside them is broken, not extreme weather.
@@ -266,6 +278,11 @@ class Store:
         if not isinstance(rows, list):
             raise TelemetryContractError(
                 f"rows must be a list of telemetry row objects, got {type(rows).__name__}")
+        if len(rows) > MAX_TELEMETRY_BATCH:
+            raise TelemetryContractError(
+                f"telemetry batch has {len(rows)} rows, above the "
+                f"resource-envelope cap MAX_TELEMETRY_BATCH="
+                f"{MAX_TELEMETRY_BATCH}; split the batch")
         normalised = {}  # ts -> {field: float|None}, first occurrence wins
         for i, r in enumerate(rows):
             row = self._validate_telemetry_row(i, r)
@@ -275,11 +292,18 @@ class Store:
                 continue
             normalised[row["ts"]] = row
         if normalised:
-            marks = ",".join("?" * len(normalised))
-            stored = {r["ts"]: r for r in self.db.execute(
-                f"SELECT ts,ghi,temp,grid_kw,soc,diesel_kw FROM telemetry "
-                f"WHERE site_id=? AND ts IN ({marks})",
-                (site_id, *normalised))}
+            # Chunked lookup (0.9.0): one placeholder per row in a
+            # single IN (...) hits SQLite's variable limit on large
+            # batches; 500-row chunks stay far below it at any cap.
+            stored = {}
+            ts_list = list(normalised)
+            for i in range(0, len(ts_list), 500):
+                chunk = ts_list[i:i + 500]
+                marks = ",".join("?" * len(chunk))
+                stored.update({r["ts"]: r for r in self.db.execute(
+                    f"SELECT ts,ghi,temp,grid_kw,soc,diesel_kw FROM telemetry "
+                    f"WHERE site_id=? AND ts IN ({marks})",
+                    (site_id, *chunk))})
             for i, r in enumerate(rows):
                 row = normalised[r["ts"]]
                 if r["ts"] in stored:
@@ -343,6 +367,12 @@ class Store:
                     f"never silently dropped or overwritten)")
     @_locked
     def telemetry(self, site_id, limit=8760):
+        if isinstance(limit, bool) or not isinstance(limit, int) \
+                or not 1 <= limit <= MAX_TELEMETRY_LIMIT:
+            raise TelemetryContractError(
+                f"telemetry limit must be an integer in "
+                f"[1, MAX_TELEMETRY_LIMIT={MAX_TELEMETRY_LIMIT}], "
+                f"got {limit!r} (limit=-1 no longer means 'all rows')")
         return [dict(r) for r in self.db.execute(
             "SELECT * FROM telemetry WHERE site_id=? ORDER BY ts DESC LIMIT ?", (site_id, limit))][::-1]
     # jobs

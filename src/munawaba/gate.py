@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import math
 
-from .dispatch import STRATEGIES, InputContractError, simulate
+from .dispatch import (STRATEGIES, InputContractError, simulate,
+                       MAX_HORIZON_HOURS)
 from .domain import Assets, Tariff, default_groups
 
 
@@ -43,6 +44,11 @@ def _series(body, key, label, lo, hi):
     raw = body.get(key)
     if not isinstance(raw, list) or not raw:
         raise GateRefusal(f"{label}.{key} must be a non-empty list")
+    if len(raw) > MAX_HORIZON_HOURS:  # resource envelope (0.9.0)
+        raise GateRefusal(
+            f"{label}.{key} has {len(raw)} hours, above the "
+            f"resource-envelope cap MAX_HORIZON_HOURS="
+            f"{MAX_HORIZON_HOURS}; split the scenario into windows")
     return [_num(v, f"{label}.{key}[{i}]", lo, hi) for i, v in enumerate(raw)]
 
 

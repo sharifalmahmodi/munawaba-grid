@@ -68,7 +68,19 @@ def _require_consecutive_hourly(site_id, tele):
             f"{missing} missing hour(s), first gap ts {first_gap[0]}..{first_gap[1]}; "
             f"refusing to plan over compressed time — backfill the missing hours")
 
+# Resource envelope (0.9.0): one drain call claims at most this many
+# jobs. A huge max_jobs was already queue-bounded (measured: 10**9 on
+# an empty queue returns instantly on 0.8.0), so this is a contract
+# bound, not an amplification fix — but negative values silently
+# returned [] and floats crashed with a bare TypeError.
+MAX_DRAIN_JOBS = 10_000
+
 def drain(store, max_jobs=100):
+    if isinstance(max_jobs, bool) or not isinstance(max_jobs, int) \
+            or not 0 <= max_jobs <= MAX_DRAIN_JOBS:
+        raise ValueError(
+            f"max_jobs must be an integer in "
+            f"[0, MAX_DRAIN_JOBS={MAX_DRAIN_JOBS}], got {max_jobs!r}")
     done = []
     for _ in range(max_jobs):
         r = run_once(store)

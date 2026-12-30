@@ -2,7 +2,8 @@
 from __future__ import annotations
 import argparse, json, sys
 from .domain import Assets, Tariff, default_groups
-from .dispatch import simulate, grid_series, STRATEGIES
+from .dispatch import (simulate, grid_series, STRATEGIES,
+                       InputContractError, validate_strategies)
 from .billing import monthly_bill, BillingContractError
 from .report import arabic_sheet
 from .store import Store, TelemetryContractError
@@ -64,30 +65,39 @@ def main(argv=None):
             store.add_feeder(sid, g.id, g.subscribers, g.ampere_tier, g.critical_kw, g.vulnerability)
         ingested = 0
         if args.data:
-            ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
+            ghi, temp = _load_series(args.data)
             try:
+                grid = grid_series(len(ghi))
                 ingested = store.ingest_telemetry(sid, [
                     {"ts": i, "ghi": ghi[i], "temp": temp[i], "grid_kw": grid[i]}
                     for i in range(len(ghi))])
-            except TelemetryContractError as e:
+            except (TelemetryContractError, InputContractError) as e:
                 print(json.dumps({"error": str(e)})); sys.exit(3)
         print(json.dumps({"site_id": sid, "feeders": 6, "telemetry_rows": ingested}))
     elif args.cmd == "simulate":
-        ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
-        groups = default_groups(); results = {}
-        for s in args.strategies.split(","):
-            r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
-                         ghi, temp, grid, s, fuel_refill_monthly=args.fuel_monthly,
-                         start_hour=args.start_hour)
-            results[s] = r.as_dict()
-            print(f"{s:22s} litres={r.diesel_litres:9.0f} unmet={r.unmet_kwh:9.0f} "
-                  f"critical_unmet={r.critical_unmet_kwh:8.0f} worst_feeder={r.worst_group_service:.1%} "
-                  f"jain={r.jain_fairness:.3f} starts={r.diesel_starts}")
-        if args.sheet:
-            r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
-                         ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly,
-                         start_hour=args.start_hour)
-            print("\n" + arabic_sheet(r, groups, Tariff()))
+        try:
+            # Resource envelope (0.9.0): duplicate/unknown strategies
+            # and over-cap horizons are refused by name (exit 3)
+            # before any simulation runs.
+            strategies = validate_strategies(
+                [s.strip() for s in args.strategies.split(",") if s.strip()])
+            ghi, temp = _load_series(args.data); grid = grid_series(len(ghi))
+            groups = default_groups(); results = {}
+            for s in strategies:
+                r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
+                             ghi, temp, grid, s, fuel_refill_monthly=args.fuel_monthly,
+                             start_hour=args.start_hour)
+                results[s] = r.as_dict()
+                print(f"{s:22s} litres={r.diesel_litres:9.0f} unmet={r.unmet_kwh:9.0f} "
+                      f"critical_unmet={r.critical_unmet_kwh:8.0f} worst_feeder={r.worst_group_service:.1%} "
+                      f"jain={r.jain_fairness:.3f} starts={r.diesel_starts}")
+            if args.sheet:
+                r = simulate(groups, Assets(fuel_litres=args.fuel_monthly), Tariff(),
+                             ghi, temp, grid, "munawaba", fuel_refill_monthly=args.fuel_monthly,
+                             start_hour=args.start_hour)
+                print("\n" + arabic_sheet(r, groups, Tariff()))
+        except InputContractError as e:
+            print(json.dumps({"error": str(e)})); sys.exit(3)
     elif args.cmd == "gate":
         try:
             baseline = json.load(open(args.baseline))
